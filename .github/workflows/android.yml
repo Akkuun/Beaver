@@ -41,7 +41,7 @@ jobs:
       - name: Check secrets
         run: |
           for s in GOOGLE_SERVICES_JSON KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
-            if [ -z "${!s}" ]; then echo "::error::Missing repository secret $s, see README.md"; missing=1; fi
+            if [ -z "${!s}" ]; then echo "::error::Missing repository secret $s, see CONTRIBUTING.md"; missing=1; fi
           done
           exit "${missing:-0}"
       - uses: actions/checkout@v7

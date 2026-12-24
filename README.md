@@ -1,84 +1,66 @@
-# Beaver
+<p align="center"><img src="assets/icon.png" alt="Beaver logo" width="112"></p>
 
-Shared expenses for couples, settled every month. Android phone and tablet, in English and French.
+<h1 align="center">Beaver</h1>
 
-Built with Expo (React Native), TypeScript and Firebase on its free Spark plan.
+<p align="center"><b>Expenses for two, settled every month.</b></p>
 
-## What it does
+<p align="center">
+  <a href="https://github.com/Akkuun/Beaver/releases">Download for Android</a> ·
+  <a href="https://github.com/Akkuun/Beaver/issues/new/choose">Report a bug or share an idea</a> ·
+  <a href="CHANGELOG.md">What’s new</a>
+</p>
 
-- **Month**: one net transfer between two people, with every expense behind it.
-- **Fixed bills** (rent, electricity...) split by salary and copied from month to month. Everything else is 50/50 by default.
-- **To settle**: expenses with no date yet, and purchases repaid in instalments that can be finished early.
-- **My month**: where each salary goes, plus private savings.
-- **Offline**: changes are kept on the device and sent once the connection is back.
-- **My account**: language, four colour palettes, name, password, bug reports, account deletion.
+<p align="center">
+  <img src="docs/month.png" alt="December: Alex owes Camille €541.65, with the list of expenses behind that amount" width="24%">
+  <img src="docs/settle.png" alt="A console being repaid in three instalments, and two expenses with no date" width="24%">
+  <img src="docs/mine.png" alt="A chart showing where one salary goes" width="24%">
+  <img src="docs/account.png" alt="Account page with the language and colour choices" width="24%">
+</p>
 
-## Try it locally
+One of you pays the rent, the other buys the groceries, someone advances the concert tickets. At the end of the month, who owes what? Beaver replaces the shared spreadsheet: you each note what you pay, and it gives you **one amount to transfer**.
 
-Needs Node 22.18+ and Java 17+. No Firebase account required: it runs on the emulator with made-up data.
+## Made for the way couples share
 
-```sh
-npm install
-npm run demo        # http://localhost:8081
-npm run demo:wifi   # also reachable from devices on the same Wi-Fi
-```
+**Fair on fixed bills.** Rent, electricity and internet are split according to your salaries. They carry over from month to month, and you only change what is different.
 
-Sign in as `alex@demo.fr` or `camille@demo.fr`, password `beaver`. Data resets on every start.
+**Flexible on everything else.** Groceries, home and leisure are 50/50 by default. Any expense can also be split by salary or belong to just one of you.
 
-## Set up Firebase
+**Big purchases, at your pace.** Repay a console with 25% this month, 35% the next, then the rest. Beaver tracks what is left, and you can finish early.
 
-1. Create a project on https://console.firebase.google.com and stay on the **Spark** plan.
-2. **Authentication**: enable Email/Password.
-3. **Firestore Database**: create it in production mode. The region is permanent (`europe-west9` is Paris).
-4. **Project settings > Your apps**: add an **Android** app with the package name `fr.beaver.depenses`, then put `google-services.json` next to this README. Git ignores it.
-5. Publish the security rules:
-   ```sh
-   npx firebase-tools@14 login
-   npx firebase-tools@14 deploy --only firestore:rules --project PROJECT_ID
-   ```
+**Not now? Later.** Keep an expense aside with no date, and add it to the month that suits you.
 
-Bug reports sent from the app land in the `bugs` collection, readable only from the Firebase console.
+**No mystery number.** Every line behind the transfer is there, with its icon, its price and your part of it.
 
-## Download
+**Your own space.** See where your salary goes, and note what you put aside. Your partner cannot see your savings.
 
-- **Latest version**: [beaver.apk](https://github.com/Akkuun/Beaver/releases/latest/download/beaver.apk)
-- **Latest build from `master`**: [beaver.apk](https://github.com/Akkuun/Beaver/releases/download/latest-build/beaver.apk), possibly unstable
+**Works without a connection.** Add an expense in the shop basement. It is kept on your phone and sent once you are back online.
 
-Open the file on Android and allow installation from this source when asked.
+## On phone and tablet
 
-## Automatic builds
+On a tablet, the month and its expenses sit side by side.
 
-[GitHub Actions](.github/workflows/android.yml) runs on every commit to `master` and every `vX.Y.Z` tag. It tests the project, builds the APK and attaches it to the run and to [Releases](https://github.com/Akkuun/Beaver/releases). It needs three repository secrets (**Settings > Secrets and variables > Actions**):
+<p align="center"><img src="docs/tablet.png" alt="Beaver on a tablet: the month on the left, its expenses on the right" width="90%"></p>
 
-| Secret | Value |
-| --- | --- |
-| `GOOGLE_SERVICES_JSON` | Full contents of `google-services.json` |
-| `KEYSTORE_BASE64` | Contents of `KEYSTORE_BASE64.txt` |
-| `KEYSTORE_PASSWORD` | Contents of `KEYSTORE_PASSWORD.txt` |
+Beaver speaks English and French, and comes in four colour themes: Forest, Bark, River and Berries.
 
-`scripts/signing-key.sh` creates the last two in `~/beaver-signing`. Run it once and back that folder up: without this key, installed apps can no longer be updated.
+## Get started
 
-## Report a bug
+1. On your Android phone, open the [Releases page](https://github.com/Akkuun/Beaver/releases) and download `beaver.apk`.
+2. Open the file. Android asks you to allow installation from this source: this is normal outside the Play Store.
+3. Create your account, then your couple. Send the 8-character code to your partner, who enters it after signing up.
 
-Use **My account > Report a bug** in the app, or [open an issue](https://github.com/Akkuun/Beaver/issues/new/choose). Issues are public: leave out names and amounts.
+To update, install the new version over the old one. Your data stays in place.
 
-## Release a version
+## Your data
 
-Versions follow [semantic versioning](https://semver.org) and are released from `master`, each with a `vX.Y.Z` tag.
+Your shared expenses are visible to the two of you in the app, and savings only to their owner. Data is stored with Google Firebase in Paris. As on most online services, whoever runs the project can technically access the database.
 
-1. Describe the changes under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) and commit them.
-2. Run `npm run release -- patch` (or `minor`, `major`, or an exact version such as `1.0.0`). It updates the version everywhere, dates the changelog, commits and tags. It does not push.
-3. `git push --follow-tags`. GitHub builds the APK and publishes the release.
+You can delete your account from the app at any time. Shared expenses then stay available to your partner.
 
-## Development
+## Something wrong?
 
-| Command | Purpose |
-| --- | --- |
-| `npm test` | Money calculations and translations |
-| `npm run test:rules` | Firestore security rules (Java) |
-| `npm run typecheck` | TypeScript |
+In the app, open **My account > Report a bug**. You can also [open an issue](https://github.com/Akkuun/Beaver/issues/new/choose) here: that page is public, so leave out names and amounts.
 
-- `src/calc.ts`: all the money logic, in whole cents.
-- `src/i18n.ts`: every text. English is the reference; TypeScript fails if a French key is missing.
-- `src/firebase.native.ts` is the Android version, `src/firebase.ts` the browser demo. Both must export the same names.
-- `firestore.rules`: what protects the data. The keys inside the APK are not secret.
+---
+
+Want to run or change the code? See [CONTRIBUTING.md](CONTRIBUTING.md). Screenshots use made-up data.
