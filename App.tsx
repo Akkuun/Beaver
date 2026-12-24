@@ -17,6 +17,7 @@ import { ExpensesTab, LaterTab, MineTab, MonthTab } from './src/screens/Tabs';
 import { PairUp, SignIn, Waiting } from './src/screens/Welcome';
 import { DANGER, ON_ACCENT, paletteOf, ThemeContext, useTheme } from './src/theme';
 import { Icon, Logo, Page, T } from './src/ui';
+import { UpdateBar, UpdateProvider } from './src/update';
 
 const TABS = [['calendar-month', MonthTab], ['receipt-text', ExpensesTab], ['clock-outline', LaterTab], ['piggy-bank', MineTab]] as const;
 const Center = ({ children }: { children?: ReactNode }) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}><Logo />{children}</View>;
@@ -72,7 +73,7 @@ function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled
 }
 
 export default function App() {
-  return <LangProvider><Root /></LangProvider>;
+  return <LangProvider><UpdateProvider><Root /></UpdateProvider></LangProvider>;
 }
 
 function Root() {
@@ -92,7 +93,7 @@ function Root() {
     <SafeAreaProvider>
       <ThemeContext.Provider value={paletteOf(profile?.palette)}>
         <StatusBar style="dark" />
-        <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}><KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">{body}</KeyboardAvoidingView></SafeAreaView>
+        <SafeAreaView style={{ flex: 1, backgroundColor: '#fff' }}><KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">{(fonts || fontError) && <UpdateBar />}{body}</KeyboardAvoidingView></SafeAreaView>
       </ThemeContext.Provider>
     </SafeAreaProvider>
   );

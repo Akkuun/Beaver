@@ -49,7 +49,7 @@ Beaver speaks English and French, and comes in four colour themes: Forest, Bark,
 2. Open the file. Android asks you to allow installation from this source: this is normal outside the Play Store.
 3. Create your account with your email or Google, then your couple. Send the 8-character code to your partner, who enters it after signing up.
 
-To update, install the new version over the old one. Your data stays in place.
+When a new version is out, Beaver tells you: tap **Update**, then confirm the installation. Android asks once for permission to install apps from Beaver. Your data stays in place.
 
 ## Your data
 

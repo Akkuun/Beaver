@@ -8,6 +8,7 @@ import { useL } from '../lang';
 import { useOnline } from '../online';
 import { DANGER, PALETTES, useTheme } from '../theme';
 import { Button, Danger, Field, GoogleLogo, Group, Head, Icon, Logo, Page, T } from '../ui';
+import { useUpdate } from '../update';
 import { LangToggle, useAction } from './Welcome';
 
 type LineProps = { icon: string; title: string; detail?: string; color?: string; right?: ReactNode; onPress?: () => void; open?: boolean };
@@ -61,6 +62,12 @@ function Bug() {
     <Button kind="outline" label={L.bugGithub} onPress={() => { Linking.openURL(`${ISSUES}?template=bug.yml&version=${encodeURIComponent(app.expo.version)}&device=${encodeURIComponent(device)}`).catch(() => {}); }} />
   </Section>;
 }
+function Update() {
+  const L = useL(), t = useTheme(), { release, status, percent, check, install } = useUpdate();
+  const detail = status === 'downloading' ? L.downloading(percent) : status === 'install-failed' ? L.installFailed : release ? L.updateReady(release.version)
+    : status === 'checking' ? L.checking : status === 'check-failed' ? L.checkFailed : status === 'latest' ? L.upToDate(app.expo.version) : L.version(app.expo.version);
+  return <Line icon="cellphone-arrow-down" title={release ? L.updateNow : L.checkUpdate} detail={detail} onPress={release ? install : check} right={<Icon name={release ? 'download' : 'refresh'} size={22} color={t.muted} />} />;
+}
 function Delete() {
   const a = useApp(), L = useL(), [pw, setPw] = useState(''), { busy, error, go } = useAction();
   return <Section icon="delete-outline" title={L.deleteAccount} color={DANGER}>
@@ -96,6 +103,7 @@ export function Account() {
       </Group>
       <Group title={L.profile}><Name />{a.hasPassword && <Password />}</Group>
       <Group title={L.help}>
+        <Update />
         <Bug />
         <Line icon={online ? 'cloud-check-outline' : 'cloud-off-outline'} title={online ? L.online : L.offline} detail={a.pending ? L.nPending(a.pending) : L.nonePending} />
       </Group>

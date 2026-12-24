@@ -57,6 +57,8 @@ const en = {
   coupleWith: (n: string) => `In a couple with ${n}`, language: 'Language', colours: 'Colours', palettes: { foret: 'Forest', ecorce: 'Bark', riviere: 'River', baies: 'Berries' } as Record<string, string>,
   profile: 'Profile and security', help: 'Help', online: 'Connected to the cloud', nPending: (n: number) => `${n} change${n > 1 ? 's' : ''} waiting to be sent`, nonePending: 'Nothing waiting to be sent',
   session: 'Session', signOutWarn: (n: number) => `${n} change${n > 1 ? 's have' : ' has'} not been sent yet. Sending resumes when you sign back in with this account on this device.`, signOutAnyway: 'Sign out anyway', stay: 'Stay signed in', version: (v: string) => `Beaver, version ${v}`,
+  updateReady: (v: string) => `Version ${v} is available`, whatsNew: 'See what’s new', hideNews: 'Hide details', updateNow: 'Update', updateLater: 'Remind me later', retry: 'Try again', downloading: (p: number) => `Downloading, ${p}%`, installFailed: 'The update did not finish. Check your connection.',
+  checkUpdate: 'Check for updates', checking: 'Checking', checkFailed: 'Could not check. Try again later.', upToDate: (v: string) => `Version ${v}, up to date`,
 };
 export type Dict = typeof en;
 
@@ -109,6 +111,8 @@ const fr: Dict = {
   coupleWith: n => `En couple avec ${n}`, language: 'Langue', colours: 'Couleurs', palettes: { foret: 'Forêt', ecorce: 'Écorce', riviere: 'Rivière', baies: 'Baies' },
   profile: 'Profil et sécurité', help: 'Aide', online: 'Connecté au cloud', nPending: n => `${n} changement${n > 1 ? 's' : ''} en attente d’envoi`, nonePending: 'Rien en attente d’envoi',
   session: 'Session', signOutWarn: n => `${n} changement${n > 1 ? 's n’ont pas encore été envoyés' : ' n’a pas encore été envoyé'}. L’envoi reprendra quand tu te reconnecteras avec ce compte sur cet appareil.`, signOutAnyway: 'Me déconnecter quand même', stay: 'Rester connecté', version: v => `Beaver, version ${v}`,
+  updateReady: v => `La version ${v} est disponible`, whatsNew: 'Voir les nouveautés', hideNews: 'Masquer le détail', updateNow: 'Mettre à jour', updateLater: 'Me le rappeler plus tard', retry: 'Réessayer', downloading: p => `Téléchargement, ${p} %`, installFailed: 'La mise à jour n’a pas abouti. Vérifie ta connexion.',
+  checkUpdate: 'Rechercher une mise à jour', checking: 'Recherche en cours', checkFailed: 'Vérification impossible. Réessaie plus tard.', upToDate: v => `Version ${v}, à jour`,
 };
 export const LANGS = { en, fr };
 export type Lang = keyof typeof LANGS;

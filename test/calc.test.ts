@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { summarize, makePlan, settleNow, replan, parseAmount, nextMonth, debtOf, type Expense, type Month } from '../src/calc.ts';
 import { LANGS } from '../src/i18n.ts';
+import { isNewer, readRelease } from '../src/version.ts';
 
 const f = (id: string, amount: number) => ({ id, label: id, icon: 'home', amount, paidBy: 'L', split: 'prorata' });
 const nov: Month = { salaries: { M: 200000, L: 300000 }, fixed: [f('loyer', 90000), f('edf', 7000), f('net', 3000)] };
@@ -59,4 +60,15 @@ test('saisie et formats', () => {
 test('les deux langues ont les mêmes clés, sans texte vide', () => {
   const keys = (o: object, p = ''): string[] => Object.entries(o).flatMap(([k, v]) => { assert.notEqual(v, '', p + k); return typeof v === 'object' ? keys(v, `${p}${k}.`) : [p + k]; }).sort();
   assert.deepEqual(keys(LANGS.fr), keys(LANGS.en));
+});
+test('une mise à jour n’est proposée que si la version est plus récente', () => {
+  for (const [a, b] of [['1.0.1', '1.0.0'], ['1.10.0', '1.9.9'], ['2.0.0', '1.99.99']]) { assert.ok(isNewer(a, b)); assert.ok(!isNewer(b, a)); }
+  assert.ok(!isNewer('1.0.0', '1.0.0'));
+});
+test('seul l’APK d’une version numérotée de ce dépôt est accepté', () => {
+  const url = 'https://github.com/Akkuun/Beaver/releases/download/v1.2.0/beaver.apk', ok = { tag_name: 'v1.2.0', body: '### Added\n\n- One\n- Two\n', assets: [{ name: 'beaver.apk', browser_download_url: url }] };
+  assert.deepEqual(readRelease(ok), { version: '1.2.0', url, notes: ['One', 'Two'] });
+  assert.equal(readRelease({ ...ok, tag_name: 'latest-build' }), null);
+  assert.equal(readRelease({ ...ok, assets: [{ name: 'beaver.apk', browser_download_url: 'https://example.com/beaver.apk' }] }), null);
+  assert.equal(readRelease({ ...ok, assets: [] }), null); assert.equal(readRelease(null), null);
 });
