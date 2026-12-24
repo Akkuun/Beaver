@@ -6,26 +6,28 @@ import { addSource, patchExpense, removeExpense, saveExpense, saveMonth } from '
 import { errorText } from '../i18n';
 import { DEFAULT_SOURCES, ICONS } from '../icons';
 import { useL } from '../lang';
-import { Button, Card, Chips, Danger, Field, Head, IconButton, Page, Row, T, Tile } from '../ui';
+import { DANGER, SOFT_LINE } from '../theme';
+import { BigAmount, Button, Card, Danger, Field, Group, Head, Icon, IconButton, Link, Page, Row, Segment, T, Tile } from '../ui';
 import { remaining, Steps } from './Tabs';
-
 
 function Percents({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const L = useL(), sum = value.reduce((s, x) => s + (Number(x) || 0), 0);
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {value.map((x, i) => <Field key={i} label={L.monthPart(i + 1)} keyboardType="number-pad" maxLength={3} value={x} onChangeText={v => onChange(value.map((y, j) => (j === i ? v.replace(/\D/g, '') : y)))} style={{ width: 100 }} />)}
+        {value.map((x, i) => <Field key={i} label={L.monthPart(i + 1)} suffix="%" keyboardType="number-pad" maxLength={3} value={x} onChangeText={v => onChange(value.map((y, j) => (j === i ? v.replace(/\D/g, '') : y)))} style={{ width: '31%', backgroundColor: '#fff' }} />)}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1 }}><T k="small" color={sum === 100 ? undefined : DANGER}>{sum === 100 ? L.total100 : L.totalNot(sum)}</T></View>
         <IconButton name="plus" label={L.addMonth} onPress={() => onChange([...value, String(Math.max(0, 100 - sum))])} />
         {value.length > 1 && <IconButton name="minus" label={L.removeMonth} onPress={() => { const v = value.slice(0, -1), s = v.slice(0, -1).reduce((t, y) => t + (Number(y) || 0), 0); onChange([...v.slice(0, -1), String(Math.max(0, 100 - s))]); }} />}
       </View>
-      <T k="small">{sum === 100 ? L.total100 : L.totalNot(sum)}</T>
     </View>
   );
 }
 function Remove({ onYes }: { onYes: () => void }) {
   const L = useL(), [ask, set] = useState(false);
-  return ask ? <View style={{ gap: 8 }}><Button kind="danger" label={L.confirmDelete} onPress={onYes} /><Button kind="outline" label={L.keep} onPress={() => set(false)} /></View> : <Button kind="danger" label={L.deleteExpense} onPress={() => set(true)} />;
+  return ask ? <View style={{ gap: 8 }}><Button kind="danger" label={L.confirmDelete} onPress={onYes} /><Button kind="outline" label={L.keep} onPress={() => set(false)} /></View> : <View style={{ alignItems: 'center' }}><Link color={DANGER} label={L.deleteExpense} onPress={() => set(true)} /></View>;
 }
 
 function SourcePicker({ value, onPick, onBack }: { value: string; onPick: (s: { name: string; icon: string; category?: Category }) => void; onBack: () => void }) {
@@ -73,22 +75,26 @@ export function ExpenseForm({ id }: { id?: string }) {
     const e: Expense = { id: id ?? '', label: label.trim(), source: src.name, icon: src.icon, amount: cents, category: cat, paidBy, split, date: `${base}-${String(d).padStart(2, '0')}`, month: when === 'later' ? null : target, plan };
     a.run(saveExpense(e, a.cid)); a.close();
   };
+  const people = [a.uid, a.other].map(v => ({ v, label: a.name(v) }));
   return (
-    <Page>
-      <Head title={old ? L.editExpense : L.newExpense} onBack={a.close} />
-      {started ? <T>{L.planLocked}</T> : <Field label={L.amount} icon="currency-eur" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} autoFocus={!old} placeholder={L.zero} />}
-      <Pressable accessibilityRole="button" onPress={() => setPick(true)}><Card><Row icon={src.icon} title={src.name || L.chooseSource} detail={L.source} /></Card></Pressable>
-      <View style={{ flexDirection: 'row', gap: 8 }}><Field label={L.name} value={label} onChangeText={setLabel} style={{ flex: 1 }} /><Field label={L.day} keyboardType="number-pad" maxLength={2} value={day} onChangeText={setDay} style={{ width: 80 }} /></View>
-      <Chips label={L.category} options={(['courses', 'maison', 'loisirs'] as const).map(k => [k, L.filters[k]])} value={cat} onChange={setCat} />
-      {!started && <>
-        <Chips label={L.paidByField} options={[[a.uid, a.name(a.uid)], [a.other, a.name(a.other)]]} value={paidBy} onChange={setPaidBy} />
-        <Chips label={L.whoFor} options={[['half', '50/50'], [a.uid, a.name(a.uid)], [a.other, a.name(a.other)], ['prorata', L.prorata]]} value={split as string} onChange={setSplit} />
-        <Chips<When> label={L.whenField} options={[['now', L.month(target)], ['later', L.later], ['plan', L.several]]} value={when} onChange={setWhen} />
-        {when === 'plan' && <Percents value={pc} onChange={setPc} />}
-        {cents ? <Card><T k="strong">{due ? L.willOwe(a.name(other), L.euro(due)) : L.owesNothing(a.name(other))}</T><T k="small">{when === 'later' ? L.countedLater : when === 'plan' ? L.spreadFrom(L.monthIn(target)) : L.inTransfer(L.monthIn(target))}</T></Card> : null}
-      </>}
+    <Page footer={<>
       {err ? <Danger>{err}</Danger> : null}
+      {cents && !started ? <View><T k="strong">{due ? L.willOwe(a.name(other), L.euro(due)) : L.owesNothing(a.name(other))}</T><T k="small">{when === 'later' ? L.countedLater : when === 'plan' ? L.spreadFrom(L.monthIn(target)) : L.inTransfer(L.monthIn(target))}</T></View> : null}
       <Button kind="accent" label={old ? L.save : L.submitExpense} onPress={save} />
+    </>}>
+      <Head title={old ? L.editExpense : L.newExpense} onBack={a.close} />
+      {started ? <Card><T>{L.planLocked}</T></Card> : <BigAmount label={L.amount} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} autoFocus={!old} placeholder={L.zero} />}
+      <Pressable accessibilityRole="button" onPress={() => setPick(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 18, borderWidth: 1, borderColor: SOFT_LINE, opacity: pressed ? 0.6 : 1 })}>
+        <Tile name={src.icon} on={!!src.name} /><View style={{ flex: 1 }}><T k="small">{L.source}</T><T k="strong">{src.name || L.chooseSource}</T></View><Icon name="chevron-right" />
+      </Pressable>
+      <View style={{ flexDirection: 'row', gap: 8 }}><Field label={L.name} value={label} onChangeText={setLabel} style={{ flex: 1 }} /><Field label={L.day} keyboardType="number-pad" maxLength={2} value={day} onChangeText={setDay} style={{ width: 80 }} /></View>
+      <Segment fill label={L.category} options={(['courses', 'maison', 'loisirs'] as const).map(v => ({ v, label: L.filters[v] }))} value={cat} onChange={setCat} />
+      {!started && <>
+        <Segment fill label={L.paidByField} options={people} value={paidBy} onChange={setPaidBy} />
+        <Segment fill label={L.whoFor} options={[{ v: 'half', label: '50/50' }, ...people, { v: 'prorata', label: L.prorata }]} value={split as string} onChange={setSplit} />
+        <Segment<When> fill label={L.whenField} options={[{ v: 'now', label: L.month(target) }, { v: 'later', label: L.later }, { v: 'plan', label: L.several }]} value={when} onChange={setWhen} />
+        {when === 'plan' && <Card><Percents value={pc} onChange={setPc} /></Card>}
+      </>}
       {old && !started && <Remove onYes={() => { a.run(removeExpense(a.cid, old.id)); a.close(); }} />}
     </Page>
   );
@@ -105,10 +111,13 @@ export function PlanPage({ id }: { id: string }) {
   return (
     <Page>
       <Head title={e.label} onBack={a.close} right={<IconButton name="pencil" label={L.editExpense} onPress={() => a.open({ k: 'form', id })} />} />
-      <Row icon={e.icon} title={L.euro(e.amount) + (e.source ? `, ${e.source}` : '')} detail={L.paidRepaid(a.name(e.paidBy), a.name(other))} />
-      <Steps e={e} />
-      <View>{e.plan.map((p, i) => <Row key={p.month} icon={a.settled(p.month) ? 'check-circle' : 'clock-outline'} title={L.nOf(L.month(p.month, true), i + 1, n)} detail={a.settled(p.month) ? L.transferredShort : p.month < monthOf(new Date()) ? L.late : p.month === a.month ? L.thisTransfer : L.planned} value={L.euro(p.amount)} />)}</View>
-      <Card><T k="strong">{rest ? L.remaining(L.euro(rest)) : L.allRepaid}</T><T k="small">{rest ? L.remainingHint : L.closed}</T></Card>
+      <Card>
+        <Row icon={e.icon} title={L.euro(e.amount) + (e.source ? `, ${e.source}` : '')} detail={L.paidRepaid(a.name(e.paidBy), a.name(other))} />
+        <T k="title">{rest ? L.remaining(L.euro(rest)) : L.allRepaid}</T>
+        <Steps e={e} />
+        <T k="small">{rest ? L.remainingHint : L.closed}</T>
+      </Card>
+      <Group pad>{e.plan.map((p, i) => <Row key={p.month} icon={a.settled(p.month) ? 'check-circle' : 'clock-outline'} title={L.nOf(L.month(p.month, true), i + 1, n)} detail={a.settled(p.month) ? L.transferredShort : p.month < monthOf(new Date()) ? L.late : p.month === a.month ? L.thisTransfer : L.planned} value={L.euro(p.amount)} />)}</Group>
       {can && !only && <Button kind="accent" label={L.settleRest(L.monthIn(a.month))} onPress={() => set(() => settleNow(e.plan!, a.month, a.settled))} />}
       {can && !edit && <Button kind="outline" label={L.editParts} onPress={() => setEdit(true)} />}
       {can && edit && <Card><T k="strong">{L.splitFrom(L.euro(rest), L.monthIn(a.month))}</T><Percents value={pc} onChange={setPc} /><Button label={L.apply} onPress={() => set(() => replan(e.plan!, pc.map(Number), a.month, a.settled))} /></Card>}
@@ -133,18 +142,16 @@ export function Prepare() {
     a.run(saveMonth(a.cid, a.month, { salaries: Object.fromEntries(s) as Record<string, number>, fixed: f as Fixed[] })); a.close();
   };
   return (
-    <Page>
+    <Page footer={<>{err ? <Danger>{err}</Danger> : null}<Button kind="accent" label={a.data ? L.save : L.openMonth(L.monthIn(a.month))} onPress={save} /></>}>
       <Head title={(a.data ? L.editMonth : L.prepareMonth)(L.monthIn(a.month))} onBack={a.close} />
       {!a.data && prev && <T k="small">{L.copiedFrom(L.monthIn(prev))}</T>}
       {[a.uid, a.other].map(u => <Field key={u} label={L.salaryOf(a.name(u))} icon="cash" keyboardType="decimal-pad" value={sal[u]} onChangeText={v => setSal({ ...sal, [u]: v })} />)}
-      <T k="head">{L.fixedBills}</T><T k="small">{L.fixedHint}</T>
+      <View><T k="head">{L.fixedBills}</T><T k="small">{L.fixedHint}</T></View>
       {fixed.map(f => <Card key={f.id}>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Field label={L.name} icon={f.icon} value={f.label} onChangeText={label => edit(f.id, { label })} style={{ flex: 1.2, backgroundColor: '#fff' }} /><Field label={L.amount} keyboardType="decimal-pad" value={f.amount} onChangeText={amount => edit(f.id, { amount })} style={{ flex: 1, backgroundColor: '#fff' }} /></View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}><View style={{ flex: 1 }}><Chips label={L.paidByField} options={[[a.uid, a.name(a.uid)], [a.other, a.name(a.other)]]} value={f.paidBy} onChange={paidBy => edit(f.id, { paidBy })} /></View><IconButton name="delete-outline" label={L.remove(f.label)} onPress={() => setFixed(fixed.filter(x => x.id !== f.id))} /></View>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}><View style={{ flex: 1 }}><Segment fill label={L.paidByField} options={[a.uid, a.other].map(v => ({ v, label: a.name(v) }))} value={f.paidBy} onChange={paidBy => edit(f.id, { paidBy })} /></View><IconButton name="delete-outline" label={L.remove(f.label)} onPress={() => setFixed(fixed.filter(x => x.id !== f.id))} /></View>
       </Card>)}
       <Button kind="outline" label={L.addFixed} onPress={() => setFixed([...fixed, make('', 'receipt-text')])} />
-      {err ? <Danger>{err}</Danger> : null}
-      <Button kind="accent" label={a.data ? L.save : L.openMonth(L.monthIn(a.month))} onPress={save} />
     </Page>
   );
 }

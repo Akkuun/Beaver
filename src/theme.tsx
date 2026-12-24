@@ -12,5 +12,5 @@ export const PALETTES: Record<string, Palette> = {
 export const paletteOf = (k?: string) => PALETTES[k ?? ''] ?? PALETTES.foret;
 export const ThemeContext = createContext<Palette>(PALETTES.foret);
 export const useTheme = () => useContext(ThemeContext);
-export const LINE = '#8b7a6f', ON_ACCENT = '#24150e', DANGER = '#a8231c', REST = '#d8d0ca';
+export const LINE = '#8b7a6f', SOFT_LINE = '#d3ccc6', ON_ACCENT = '#24150e', DANGER = '#a8231c', REST = '#d8d0ca';
 export const FONT = { text: 'Figtree_400Regular', strong: 'Figtree_600SemiBold', title: 'Gabarito_700Bold' };

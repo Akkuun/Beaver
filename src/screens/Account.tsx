@@ -6,20 +6,21 @@ import { changePassword, deleteAccount, rename, saveProfile, sendBug } from '../
 import { auth, signOut } from '../firebase';
 import { useL } from '../lang';
 import { useOnline } from '../online';
-import { PALETTES, useTheme } from '../theme';
-import { Button, Card, Danger, Field, GoogleLogo, Head, Icon, Logo, Page, T } from '../ui';
-import { LangChips, useAction } from './Welcome';
+import { DANGER, PALETTES, useTheme } from '../theme';
+import { Button, Danger, Field, GoogleLogo, Group, Head, Icon, Logo, Page, T } from '../ui';
+import { LangToggle, useAction } from './Welcome';
 
-function Section({ icon, title, detail, children }: { icon: string; title: string; detail?: string; children: ReactNode }) {
-  const t = useTheme(), [open, setOpen] = useState(false);
+type LineProps = { icon: string; title: string; detail?: string; color?: string; right?: ReactNode; onPress?: () => void; open?: boolean };
+function Line({ icon, title, detail, color, right, onPress, open }: LineProps) {
   return (
-    <View style={{ backgroundColor: t.surface, borderRadius: 18 }}>
-      <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, minHeight: 60 }}>
-        <Icon name={icon} /><View style={{ flex: 1 }}><T k="strong">{title}</T>{detail ? <T k="small">{detail}</T> : null}</View><Icon name={open ? 'chevron-up' : 'chevron-down'} />
-      </Pressable>
-      {open && <View style={{ padding: 16, paddingTop: 0, gap: 12 }}>{children}</View>}
-    </View>
+    <Pressable accessibilityRole={onPress ? 'button' : undefined} accessibilityState={open === undefined ? undefined : { expanded: open }} disabled={!onPress} onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingHorizontal: 16, paddingVertical: 10, minHeight: 60, opacity: pressed ? 0.6 : 1 })}>
+      <Icon name={icon} size={22} color={color} /><View style={{ flex: 1, minWidth: 0 }}><T k="strong" color={color}>{title}</T>{detail ? <T k="small">{detail}</T> : null}</View>{right}
+    </Pressable>
   );
+}
+function Section({ children, ...line }: LineProps & { children: ReactNode }) {
+  const t = useTheme(), [open, setOpen] = useState(false);
+  return <View><Line {...line} open={open} onPress={() => setOpen(!open)} right={<Icon name={open ? 'chevron-up' : 'chevron-down'} size={22} color={t.muted} />} />{open && <View style={{ padding: 16, paddingTop: 4, gap: 12 }}>{children}</View>}</View>;
 }
 const ISSUES = 'https://github.com/Akkuun/Beaver/issues/new';
 const white = { backgroundColor: '#fff' };
@@ -62,7 +63,7 @@ function Bug() {
 }
 function Delete() {
   const a = useApp(), L = useL(), [pw, setPw] = useState(''), { busy, error, go } = useAction();
-  return <Section icon="delete-outline" title={L.deleteAccount}>
+  return <Section icon="delete-outline" title={L.deleteAccount} color={DANGER}>
     <T>{L.deleteHint(a.name(a.other))}</T>
     {a.hasPassword ? <Field label={L.pwConfirm} value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" style={white} /> : <T>{L.googleConfirm}</T>}
     {error ? <Danger>{error}</Danger> : null}
@@ -79,24 +80,30 @@ export function Account() {
         <View style={{ width: 64, height: 64, borderRadius: 20, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}><Logo size={46} color={t.accent} /></View>
         <View style={{ flex: 1, minWidth: 0 }}><T k="head">{a.name(a.uid)}</T><T k="small">{a.email}</T><T k="small">{L.coupleWith(a.name(a.other))}</T></View>
       </View>
-      <T k="head">{L.language}</T>
-      <LangChips />
-      <T k="head">{L.colours}</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {Object.entries(PALETTES).map(([k, p]) => <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: p === t }} onPress={() => a.run(saveProfile(a.uid, { palette: k }))} style={{ width: '47%', flexGrow: 1, borderRadius: 18, borderWidth: 3, borderColor: p === t ? p.primary : 'transparent', padding: 5 }}>
-          <View style={{ height: 72, borderRadius: 11, overflow: 'hidden', flexDirection: 'row' }}><View style={{ flex: 2, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center' }}><Logo size={48} color={p.accent} /></View><View style={{ flex: 1, backgroundColor: p.accent }} /><View style={{ flex: 1, backgroundColor: p.surface }} /></View>
-          <T k={p === t ? 'strong' : 'text'} style={{ textAlign: 'center' }}>{p === t ? L.chosen(L.palettes[k]) : L.palettes[k]}</T>
-        </Pressable>)}
-      </View>
-      <T k="head">{L.profile}</T>
-      <Name />{a.hasPassword && <Password />}
-      <T k="head">{L.help}</T>
-      <Bug />
-      <Card><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name={online ? 'cloud-check' : 'cloud-off-outline'} /><View style={{ flex: 1 }}><T k="strong">{online ? L.online : L.offline}</T><T k="small">{a.pending ? L.nPending(a.pending) : L.nonePending}</T></View></View></Card>
-      <T k="head">{L.session}</T>
-      {ask ? <Card><T>{L.signOutWarn(a.pending)}</T><Button label={L.signOutAnyway} onPress={() => signOut(auth)} /><Button kind="outline" label={L.stay} onPress={() => setAsk(false)} /></Card>
-        : <Button kind="outline" label={L.signOut} onPress={() => (a.pending ? setAsk(true) : signOut(auth))} />}
-      <Delete />
+      <Group title={L.preferences}>
+        <Line icon="translate" title={L.language} right={<LangToggle />} />
+        <View>
+          <Line icon="palette-outline" title={L.colours} detail={L.palettes[Object.keys(PALETTES).find(k => PALETTES[k] === t)!]} />
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingBottom: 14 }}>
+            {Object.entries(PALETTES).map(([k, p]) => <Pressable key={k} accessibilityRole="radio" accessibilityLabel={L.palettes[k]} accessibilityState={{ checked: p === t }} aria-checked={p === t} onPress={() => a.run(saveProfile(a.uid, { palette: k }))} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+              <View style={{ borderRadius: 20, borderWidth: 2.5, borderColor: p === t ? t.primary : 'transparent', padding: 3 }}>
+                <View style={{ width: 54, height: 54, borderRadius: 14, backgroundColor: p.primary, alignItems: 'center', justifyContent: 'center' }}><Logo size={36} color={p.accent} /></View>
+              </View>
+              <T k="small" color={p === t ? t.ink : undefined}>{L.palettes[k]}</T>
+            </Pressable>)}
+          </View>
+        </View>
+      </Group>
+      <Group title={L.profile}><Name />{a.hasPassword && <Password />}</Group>
+      <Group title={L.help}>
+        <Bug />
+        <Line icon={online ? 'cloud-check-outline' : 'cloud-off-outline'} title={online ? L.online : L.offline} detail={a.pending ? L.nPending(a.pending) : L.nonePending} />
+      </Group>
+      <Group title={L.session}>
+        {ask ? <View style={{ padding: 16, gap: 12 }}><T>{L.signOutWarn(a.pending)}</T><Button label={L.signOutAnyway} onPress={() => signOut(auth)} /><Button kind="outline" label={L.stay} onPress={() => setAsk(false)} /></View>
+          : <Line icon="logout" title={L.signOut} onPress={() => (a.pending ? setAsk(true) : signOut(auth))} />}
+        <Delete />
+      </Group>
       <T k="small" style={{ textAlign: 'center' }}>{L.version(app.expo.version)}</T>
     </Page>
   );

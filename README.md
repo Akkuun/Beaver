@@ -47,7 +47,7 @@ Beaver speaks English and French, and comes in four colour themes: Forest, Bark,
 
 1. On your Android phone, open the [Releases page](https://github.com/Akkuun/Beaver/releases) and download `beaver.apk`.
 2. Open the file. Android asks you to allow installation from this source: this is normal outside the Play Store.
-3. Create your account, then your couple. Send the 8-character code to your partner, who enters it after signing up.
+3. Create your account with your email or Google, then your couple. Send the 8-character code to your partner, who enters it after signing up.
 
 To update, install the new version over the old one. Your data stays in place.
 

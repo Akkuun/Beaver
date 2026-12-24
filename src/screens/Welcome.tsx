@@ -5,7 +5,7 @@ import { auth, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } fro
 import { errorText, LANG_NAMES } from '../i18n';
 import { useL, useLang } from '../lang';
 import { useOnline } from '../online';
-import { Button, Card, Chips, Danger, Field, GoogleLogo, Logo, Page, T } from '../ui';
+import { Button, Card, Danger, Field, Flag, GoogleLogo, Link, Logo, Or, Page, Segment, T } from '../ui';
 
 export function useAction() {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), online = useOnline(), L = useL();
@@ -17,11 +17,11 @@ export function useAction() {
   };
   return { busy, error, setError, go };
 }
-export function LangChips() {
+export function LangToggle() {
   const { lang, setLang } = useLang();
-  return <Chips options={LANG_NAMES} value={lang} onChange={setLang} />;
+  return <Segment options={LANG_NAMES.map(([v, name]) => ({ v, label: v.toUpperCase(), a11y: name, icon: <Flag code={v} /> }))} value={lang} onChange={setLang} />;
 }
-const Brand = () => <View style={{ alignItems: 'center', gap: 4, paddingVertical: 16 }}><Logo /><T k="big">Beaver</T><T k="small">{useL().tagline}</T></View>;
+const Brand = () => <View style={{ alignItems: 'center', gap: 2, paddingTop: 8, paddingBottom: 16 }}><Logo size={96} /><T k="big">Beaver</T><T k="small" style={{ textAlign: 'center' }}>{useL().tagline}</T></View>;
 
 export function SignIn() {
   const [create, setCreate] = useState(false), [name, setName] = useState(''), [email, setEmail] = useState(''), [pw, setPw] = useState(''), [sent, setSent] = useState(false);
@@ -31,19 +31,23 @@ export function SignIn() {
     if (!email.trim() || !pw) return setError(L.needLogin);
     go(() => (create ? signUp(name.trim(), email.trim(), pw) : signInWithEmailAndPassword(auth, email.trim(), pw)));
   };
+  const forgot = () => (email.trim() ? go(async () => { await sendPasswordResetEmail(auth, email.trim()); setSent(true); }) : setError(L.needEmail));
   return (
-    <Page>
+    <Page narrow>
+      <LangToggle />
       <Brand />
-      {create && <Field label={L.firstName} value={name} onChangeText={setName} autoComplete="given-name" />}
+      {create && <Field label={L.firstName} icon="account" value={name} onChangeText={setName} autoComplete="given-name" />}
       <Field label={L.email} icon="email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <Field label={L.password} icon="lock" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoComplete={create ? 'new-password' : 'current-password'} onSubmitEditing={submit} />
+      {!create && <View style={{ alignItems: 'flex-end', marginTop: -10 }}><Link label={L.forgot} disabled={busy} onPress={forgot} /></View>}
       {error ? <Danger>{error}</Danger> : null}
       {sent && <T>{L.resetSent}</T>}
       <Button label={create ? L.createMine : L.signIn} onPress={submit} disabled={busy} />
+      <Or label={L.or} />
       <Button kind="outline" icon={<GoogleLogo />} label={L.google} onPress={() => go(signInGoogle)} disabled={busy} />
-      <Button kind="outline" label={create ? L.haveAccount : L.createAccount} onPress={() => { setCreate(!create); setError(''); }} />
-      {!create && <Button kind="outline" label={L.forgot} disabled={busy} onPress={() => (email.trim() ? go(async () => { await sendPasswordResetEmail(auth, email.trim()); setSent(true); }) : setError(L.needEmail))} />}
-      <LangChips />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', columnGap: 6 }}>
+        {!create && <T>{L.newHere}</T>}<Link label={create ? L.haveAccount : L.createAccount} onPress={() => { setCreate(!create); setError(''); }} />
+      </View>
     </Page>
   );
 }
@@ -52,13 +56,14 @@ export function PairUp({ uid, name }: { uid: string; name?: string }) {
   const [code, setCode] = useState(''), [who, setWho] = useState(name ?? ''), L = useL(), { busy, error, setError, go } = useAction();
   const act = (f: (n: string) => Promise<unknown>) => (who.trim() ? go(async () => { if (who.trim() !== name) await saveProfile(uid, { name: who.trim() }); await f(who.trim()); }) : setError(L.needName));
   return (
-    <Page>
+    <Page narrow>
+      <LangToggle />
       <Brand />
       {!name && <Field label={L.firstName} value={who} onChangeText={setWho} />}
       <Card><T k="head">{L.firstQ}</T><T>{L.firstHint}</T><Button label={L.createCouple} disabled={busy} onPress={() => act(n => createCouple(uid, n))} /></Card>
       <Card><T k="head">{L.codeQ}</T><Field label={L.codeField} value={code} onChangeText={setCode} autoCapitalize="characters" maxLength={8} style={{ backgroundColor: '#fff' }} /><Button kind="accent" label={L.join} disabled={busy} onPress={() => act(n => joinCouple(uid, n, code))} /></Card>
       {error ? <Danger>{error}</Danger> : null}
-      <Button kind="outline" label={L.signOut} onPress={() => signOut(auth)} />
+      <View style={{ alignItems: 'center' }}><Link label={L.signOut} onPress={() => signOut(auth)} /></View>
     </Page>
   );
 }
@@ -66,11 +71,12 @@ export function PairUp({ uid, name }: { uid: string; name?: string }) {
 export function Waiting({ code }: { code: string }) {
   const L = useL();
   return (
-    <Page>
+    <Page narrow>
+      <LangToggle />
       <Brand />
       <Card><T k="head">{L.waitTitle}</T><T>{L.waitHint}</T><T k="big" style={{ textAlign: 'center', letterSpacing: 3, fontSize: 36 }}>{code}</T></Card>
       <Button kind="accent" label={L.sendCode} onPress={() => { Share.share({ message: L.shareCode(code) }).catch(() => {}); }} />
-      <Button kind="outline" label={L.signOut} onPress={() => signOut(auth)} />
+      <View style={{ alignItems: 'center' }}><Link label={L.signOut} onPress={() => signOut(auth)} /></View>
     </Page>
   );
 }

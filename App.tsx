@@ -15,7 +15,7 @@ import { Account } from './src/screens/Account';
 import { ExpenseForm, PlanPage, Prepare } from './src/screens/Pages';
 import { ExpensesTab, LaterTab, MineTab, MonthTab } from './src/screens/Tabs';
 import { PairUp, SignIn, Waiting } from './src/screens/Welcome';
-import { DANGER, paletteOf, ThemeContext, useTheme } from './src/theme';
+import { DANGER, ON_ACCENT, paletteOf, ThemeContext, useTheme } from './src/theme';
 import { Icon, Logo, Page, T } from './src/ui';
 
 const TABS = [['calendar-month', MonthTab], ['receipt-text', ExpensesTab], ['clock-outline', LaterTab], ['piggy-bank', MineTab]] as const;
@@ -48,7 +48,7 @@ function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled
   const inAccount = page?.k === 'account';
   const items = TABS.map(([icon], i) => (
     <Pressable key={icon} accessibilityRole="tab" accessibilityState={{ selected: i === tab }} onPress={() => { setTab(i); setStack([]); }} style={{ flex: wide ? undefined : 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon name={icon} color={i === tab ? t.ink : t.muted} /><T k={i === tab ? 'strong' : 'small'} style={{ fontSize: 13 }}>{L.tabs[i]}</T>
+      <View style={{ paddingHorizontal: 18, paddingVertical: 3, borderRadius: 16, backgroundColor: i === tab ? t.accent : 'transparent' }}><Icon name={icon} color={i === tab ? ON_ACCENT : t.muted} /></View><T k={i === tab ? 'strong' : 'small'} style={{ fontSize: 13 }}>{L.tabs[i]}</T>
     </Pressable>
   ));
   const side = tab === 0 ? <ExpensesTab /> : <Page><T k="small">{L.tapRow}</T></Page>;
