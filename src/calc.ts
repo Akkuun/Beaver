@@ -15,6 +15,19 @@ export const GROUPS = ['fixed', 'shared', 'leisure', 'plan'] as const;
 /** Une dépense du calcul : `amount` est la part due par `from`, `total` le prix payé. */
 export type Line = { group: (typeof GROUPS)[number]; label: string; icon: string; total: number; amount: number; from: string };
 
+/** Une dépense qui revient : tout sauf la date. `amount` n'est rempli que si les deux dernières étaient au même prix. */
+export type Habit = Pick<Expense, 'label' | 'source' | 'icon' | 'category' | 'split'> & { amount: number | null };
+/** Les dépenses que `uid` note le plus souvent, parmi ses 60 dernières. */
+export function habits(expenses: Expense[], uid: string, max = 4): Habit[] {
+  const seen = new Map<string, Expense[]>();
+  for (const e of expenses.filter(x => x.paidBy === uid && !x.plan).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 60)) {
+    const key = JSON.stringify([e.label.trim().toLowerCase(), e.source, e.split]);
+    seen.set(key, [...(seen.get(key) ?? []), e]);
+  }
+  return [...seen.values()].filter(l => l.length > 1).sort((a, b) => b.length - a.length).slice(0, max)
+    .map(([e, before]) => ({ label: e.label, source: e.source, icon: e.icon, category: e.category, split: e.split, amount: e.amount === before.amount ? e.amount : null }));
+}
+
 export const nextMonth = (m: string, by = 1) => {
   const [y, mo] = m.split('-').map(Number);
   const n = y * 12 + mo - 1 + by;

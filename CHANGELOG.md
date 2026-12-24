@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Your usual expenses: one tap in the expense form fills in the name, the source, the category and the split.
+- App icon shortcut: press and hold the Beaver icon, then "Expense", to go straight to the form. You can also drag it to the home screen.
+- Export to Excel from the account page: every shared expense with each person's share, and a month-by-month summary. Personal savings are never included.
+
 ### Fixed
 
 - Fewer dropped frames while the beaver swims along the river and when you switch months. Animations now skip the layout engine, and hidden scenery stays still.

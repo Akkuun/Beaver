@@ -2,7 +2,7 @@ import { Onest_400Regular, Onest_600SemiBold, Onest_800ExtraBold } from '@expo-g
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { memo, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppContext, type Ctx, LiveContext, type PageRef } from './src/app-context';
@@ -63,9 +63,17 @@ function Arrive({ children }: { children: ReactNode }) {
   return <Animated.View style={[{ flex: 1 }, !still && css({ animationName: { from: { opacity: 0, transform: [{ translateX: 36 }] }, to: { opacity: 1, transform: [{ translateX: 0 }] } }, animationDuration: '240ms', animationTimingFunction: 'ease-out' })]}>{children}</Animated.View>;
 }
 
+let started = false; // le lien d'ouverture ne sert qu'une fois, même après une reconnexion
 function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled' | 'locked' | 'open' | 'close' | 'wide' | 'run' | 'pending' | 'reminder'> }) {
   const t = useTheme(), L = useL(), { width, height } = useWindowDimensions(), wide = width >= 840 && width > height;
   const [tab, setTab] = useState(0), [stack, setStack] = useState<PageRef[]>([]), [month, setMonth] = useState(monthOf(new Date())), [error, setError] = useState('');
+  // Raccourci de l'icône (beaver://add) : le formulaire, sur le mois en cours. Une saisie déjà commencée n'est pas effacée.
+  useEffect(() => {
+    const go = (url?: string | null) => { if (url !== 'beaver://add') return; setMonth(monthOf(new Date())); setStack(s => (s.at(-1)?.k === 'form' ? s : [{ k: 'form' }])); };
+    if (!started) { started = true; Linking.getInitialURL().then(go).catch(() => {}); }
+    const s = Linking.addEventListener('url', e => go(e.url));
+    return () => s.remove();
+  }, []);
   const page = stack.at(-1), close = () => setStack(s => s.slice(0, -1));
   useEffect(() => {
     const h = BackHandler.addEventListener('hardwareBackPress', () => {

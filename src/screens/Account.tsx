@@ -2,6 +2,9 @@ import { type ReactNode, useState } from 'react';
 import { Linking, Platform, Pressable, Switch, useWindowDimensions, View } from 'react-native';
 import app from '../../app.json';
 import { useApp } from '../app-context';
+import { book } from '../export';
+import { shareFile } from '../share-file';
+import { xlsx } from '../xlsx';
 import { changePassword, deleteAccount, rename, saveProfile } from '../data';
 import { FaceOf, useFace } from '../faces';
 import { auth, signOut } from '../firebase';
@@ -67,6 +70,14 @@ function Update() {
     : status === 'checking' ? L.checking : status === 'check-failed' ? L.checkFailed : status === 'latest' ? L.upToDate(app.expo.version) : L.version(app.expo.version);
   return <Line icon="cellphone-arrow-down" title={release ? L.updateNow : L.checkUpdate} detail={detail} onPress={release ? install : check} right={<Icon name={release ? 'download' : 'refresh'} size={22} color={t.muted} />} />;
 }
+function Export() {
+  const a = useApp(), L = useL(), t = useTheme(), { busy, error, go } = useAction(), d = new Date();
+  const run = () => go(async () => {
+    try { await shareFile(`Beaver-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsx(book(a, L))); }
+    catch { throw new Error(L.exportFailed); }
+  });
+  return <><Line icon="file-excel-outline" title={L.exportExcel} detail={busy ? L.exporting : L.exportHint} onPress={busy ? undefined : run} right={<Icon name="share-variant" size={22} color={t.muted} />} />{error ? <Danger>{error}</Danger> : null}</>;
+}
 function Delete() {
   const a = useApp(), L = useL(), t = useTheme(), [pw, setPw] = useState(''), { busy, error, go } = useAction();
   return <Section icon="delete-outline" title={L.deleteAccount} color={t.danger}>
@@ -99,6 +110,7 @@ export function Account() {
         </View>
       </Group>
       <Group title={L.profile}><Line icon="account-circle-outline" title={L.face} detail={L.animals[face(a.uid).animal]} right={<Icon name="chevron-right" size={22} color={t.muted} />} onPress={() => a.open({ k: 'face' })} /><Name />{a.hasPassword && <Password />}</Group>
+      <Group title={L.yourData}><Export /></Group>
       <Group title={L.help}>
         <Update />
         <Issues />

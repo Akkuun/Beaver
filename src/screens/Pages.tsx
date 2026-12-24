@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useApp } from '../app-context';
-import { type Category, debtOf, type Expense, type Fixed, makePlan, monthData, monthOf, parseAmount, replan, settleNow, type Split } from '../calc';
+import { type Category, debtOf, type Expense, type Fixed, type Habit, habits, makePlan, monthData, monthOf, parseAmount, replan, settleNow, type Split } from '../calc';
 import { addSource, patchExpense, removeExpense, saveExpense, saveMonth } from '../data';
 import { errorText } from '../i18n';
 import { DEFAULT_SOURCES, ICONS } from '../icons';
@@ -46,6 +46,23 @@ function SourcePicker({ value, onPick, onBack }: { value: string; onPick: (s: { 
   );
 }
 
+/** Un geste remplit tout le formulaire ; il ne reste souvent que le montant à taper. */
+function Usual({ list, current, onPick }: { list: Habit[]; current: string; onPick: (h: Habit) => void }) {
+  const a = useApp(), L = useL(), t = useTheme();
+  const how = (h: Habit) => [h.source && h.source !== h.label ? h.source : '', h.split === 'half' ? '50/50' : h.split === 'prorata' ? L.prorataLow : L.forWho(a.name(h.split)), h.amount ? L.euro(h.amount) : ''].filter(Boolean).join(', ');
+  return (
+    <View style={{ gap: 8 }}><Label>{L.usual}</Label>
+      <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 20 }}>
+        {list.map(h => { const key = h.label + h.source + h.split, on = key === current; return (
+          <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${h.label}, ${how(h)}`} onPress={() => onPick(h)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60, paddingLeft: 9, paddingRight: 16, borderRadius: 18, borderWidth: 1.5, borderColor: on ? t.primary : t.line, opacity: pressed ? 0.6 : 1 })}>
+            <Tile name={h.icon} on={on} size={40} /><View><T k="strong">{h.label}</T><T k="small">{how(h)}</T></View>
+          </Pressable>
+        ); })}
+      </ScrollView>
+    </View>
+  );
+}
+
 type When = 'now' | 'later' | 'plan';
 export function ExpenseForm({ id }: { id?: string }) {
   const a = useApp(), L = useL(), t = useTheme(), old = a.expenses.find(e => e.id === id), today = new Date();
@@ -55,6 +72,8 @@ export function ExpenseForm({ id }: { id?: string }) {
   const [when, setWhen] = useState<When>(old ? (old.plan ? 'plan' : old.month ? 'now' : 'later') : 'now');
   const [day, setDay] = useState(old ? String(Number(old.date.slice(8))) : a.month === monthOf(today) ? String(today.getDate()) : '1');
   const [pc, setPc] = useState<string[]>(['25', '35', '40']), [pick, setPick] = useState(false), [err, setErr] = useState('');
+  const usual = useMemo(() => (id ? [] : habits(a.expenses, a.uid)), [id, a.expenses, a.uid]), [auto, setAuto] = useState(false);
+  const repeat = (h: Habit) => { setLabel(h.label); setSrc({ name: h.source, icon: h.icon }); setCat(h.category); setPaidBy(a.uid); setSplit(h.split); setErr(''); if (!amount || auto) { setAmount(L.dec(h.amount ?? 0)); setAuto(!!h.amount); } };
   if (id && !old) return <Page><Head title={L.deleted} onBack={a.close} /></Page>;
   const target = old?.month ?? a.month;
   if (old && a.locked(old)) return <Page><Head title={old.label} onBack={a.close} /><T k="big">{L.euro(old.amount)}</T><T>{L.lockedHint(L.monthIn(old.month!))}</T></Page>;
@@ -85,7 +104,8 @@ export function ExpenseForm({ id }: { id?: string }) {
       <Button label={old ? L.save : L.submitExpense} onPress={save} />
     </>}>
       <Head title={old ? L.editExpense : L.newExpense} onBack={a.close} />
-      {started ? <T>{L.planLocked}</T> : <Field big suffix="€" label={L.amountShort} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} autoFocus={!old} placeholder={L.zero} />}
+      {started ? <T>{L.planLocked}</T> : <Field big suffix="€" label={L.amountShort} keyboardType="decimal-pad" value={amount} onChangeText={v => { setAmount(v); setAuto(false); }} autoFocus={!old} placeholder={L.zero} />}
+      {usual.length > 0 && <Usual list={usual} current={label + src.name + split} onPick={repeat} />}
       {cents ? <View style={{ gap: 8 }}>
         <CutLog parts={[{ size: share(a.uid), kind: 'oak' }, { size: share(a.other), kind: 'birch' }]} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>{[a.uid, a.other].map(u => <T key={u} style={{ flexShrink: 1 }}>{`${a.name(u)} ${L.euro(share(u))}`}</T>)}</View>
