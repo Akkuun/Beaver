@@ -5,6 +5,7 @@
 <p align="center"><b>Expenses for two, settled every month.</b></p>
 
 <p align="center">
+  <a href="https://akkuun.github.io/Beaver/">Website</a> ·
   <a href="https://github.com/Akkuun/Beaver/releases">Download for Android</a> ·
   <a href="https://github.com/Akkuun/Beaver/issues/new/choose">Report a bug or share an idea</a> ·
   <a href="CHANGELOG.md">What’s new</a>

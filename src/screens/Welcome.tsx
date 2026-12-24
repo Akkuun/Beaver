@@ -69,7 +69,7 @@ export function PairUp({ uid, name }: { uid: string; name?: string }) {
   );
 }
 
-const SITE = 'https://akkuun.github.io/Beaver/';
+const SITE = 'https://akkuun.github.io/Beaver/join.html';
 /** En attente de l’autre. On peut aussi saisir son code : les deux ont pu créer un couple chacun de leur côté. */
 export function Waiting({ uid, name, code }: { uid: string; name: string; code: string }) {
   const [theirs, setTheirs] = useState(''), { busy, error, go } = useAction();
