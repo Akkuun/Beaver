@@ -10,10 +10,11 @@
   <a href="CHANGELOG.md">What’s new</a>
 </p>
 
-<p align="center">
-  <a href="https://github.com/Akkuun/Beaver/raw/master/docs/beaver.mp4"><img src="docs/beaver.webp" alt="Beaver in 52 seconds: log an expense, split it fairly, make one transfer a month, save for a shared goal and earn points" width="100%"></a>
-  <br><a href="https://github.com/Akkuun/Beaver/raw/master/docs/beaver.mp4">Download the video with sound (52 seconds, 5 MB)</a>
-</p>
+
+
+https://github.com/user-attachments/assets/2dd50ee7-5cfb-464f-a5f1-2d92f8420ac6
+
+
 
 <p align="center">
   <img src="docs/month.png" alt="December: Alex owes Camille €541.65, with every expense drawn as a log on a river" width="24%">
