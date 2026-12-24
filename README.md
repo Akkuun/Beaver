@@ -28,6 +28,8 @@ One of you pays the rent, the other buys the groceries, someone advances the con
 
 ## Made for the way couples share
 
+**Logged in seconds.** Put the Beaver widget on your home screen, or press and hold the app icon: one tap opens the form. Your usual expenses are ready to reuse, so most of the time you only type the amount.
+
 **Fair on fixed bills.** Rent, electricity and internet are split according to your salaries. They carry over from month to month, and you only change what is different.
 
 **Flexible on everything else.** Groceries, home and leisure are 50/50 by default. Any expense can also be split by salary or belong to just one of you.
@@ -95,6 +97,8 @@ When a new version is out, Beaver tells you: tap **Update**, then confirm the in
 ## Your data
 
 Your shared expenses are visible to the two of you in the app, including your lodge and projects for two. Your own savings and private projects are visible only to you. Reminders are scheduled on your phone and send nothing. Data is stored with Google Firebase in Paris. As on most online services, whoever runs the project can technically access the database.
+
+Want a copy? **My account > Export to Excel** creates a file with every shared expense, each person’s share, and a month-by-month summary. Personal savings and private projects are never included.
 
 You can delete your account from the app at any time. Shared expenses then stay available to your partner.
 
