@@ -3,7 +3,7 @@ export type Split = 'prorata' | 'half' | (string & {}); // sinon : uid de la per
 export type Category = 'courses' | 'maison' | 'loisirs';
 export type Part = { month: string; amount: number };
 export type Fixed = { id: string; label: string; icon: string; amount: number; paidBy: string; split: Split };
-export type Month = { salaries: Record<string, number>; fixed: Fixed[]; settledAt?: number | null };
+export type Month = { salaries: Record<string, number>; fixed: Fixed[]; settledAt?: number | null; copiedFrom?: string }; // copiedFrom : affichage seulement, mois pas encore enregistré
 export type Expense = {
   id: string; label: string; source: string; icon: string; amount: number; category: Category;
   paidBy: string; split: Split; date: string;
@@ -20,6 +20,13 @@ export const nextMonth = (m: string, by = 1) => {
   const n = y * 12 + mo - 1 + by;
   return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`;
 };
+
+/** Un mois jamais enregistré reprend les salaires et les charges fixes du dernier mois connu avant lui. */
+export function monthData(months: Record<string, Month>, month: string): Month | undefined {
+  if (months[month]) return months[month];
+  const prev = Object.keys(months).filter(m => m < month).sort().at(-1);
+  return prev ? { salaries: months[prev].salaries, fixed: months[prev].fixed, copiedFrom: prev } : undefined;
+}
 
 /** Part du salaire de `uid` dans le total. 50/50 si aucun salaire n'est connu. */
 export const ratio = (m: Month | undefined, uid: string, other: string) => {

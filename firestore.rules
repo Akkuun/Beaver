@@ -11,6 +11,9 @@ service cloud.firestore {
       match /vault/{month} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
+      match /projects/{id} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
     }
 
     match /couples/{cid} {
@@ -35,15 +38,8 @@ service cloud.firestore {
         && request.resource.data.names[request.auth.uid].size() <= 30;
 
       match /{kind}/{id} {
-        allow read, write: if kind in ['months', 'expenses', 'sources'] && member(cid);
+        allow read, write: if kind in ['months', 'expenses', 'sources', 'projects', 'hut'] && member(cid);
       }
-    }
-
-    // Signalements : on peut en envoyer, personne ne peut les lire depuis l'app (console Firebase seulement).
-    match /bugs/{id} {
-      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid', 'text', 'version', 'device', 'at'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
     }
 
     // On lit une invitation si on connaît son code ; on ne peut pas les lister.

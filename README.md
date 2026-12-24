@@ -33,6 +33,10 @@ One of you pays the rent, the other buys the groceries, someone advances the con
 
 **Your own space.** See where your salary goes, and note what you put aside. Your partner cannot see your savings.
 
+**Projects and forecast.** Save for a trip on your own or together, and see what should be left in the coming months.
+
+**A lodge that grows.** Every month you settle makes it bigger. Settling on time and saving together earn points to decorate it.
+
 **Works without a connection.** Add an expense in the shop basement. It is kept on your phone and sent once you are back online.
 
 ## On phone and tablet
@@ -53,13 +57,13 @@ When a new version is out, Beaver tells you: tap **Update**, then confirm the in
 
 ## Your data
 
-Your shared expenses are visible to the two of you in the app, and savings only to their owner. Data is stored with Google Firebase in Paris. As on most online services, whoever runs the project can technically access the database.
+Your shared expenses are visible to the two of you in the app, including projects for two. Your own savings and private projects are visible only to you. Data is stored with Google Firebase in Paris. As on most online services, whoever runs the project can technically access the database.
 
 You can delete your account from the app at any time. Shared expenses then stay available to your partner.
 
 ## Something wrong?
 
-In the app, open **My account > Report a bug**. You can also [open an issue](https://github.com/Akkuun/Beaver/issues/new/choose) here: that page is public, so leave out names and amounts.
+In the app, open **My account > Report a bug** or **Suggest an idea**: both open GitHub. You can also [open an issue](https://github.com/Akkuun/Beaver/issues/new/choose) here: that page is public, so leave out names and amounts.
 
 ---
 

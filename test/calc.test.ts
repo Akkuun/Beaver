@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { summarize, makePlan, settleNow, replan, parseAmount, nextMonth, debtOf, type Expense, type Month } from '../src/calc.ts';
+import { monthData, summarize, makePlan, settleNow, replan, parseAmount, nextMonth, debtOf, type Expense, type Month } from '../src/calc.ts';
 import { LANGS } from '../src/i18n.ts';
 import { isNewer, readRelease } from '../src/version.ts';
 
@@ -33,6 +33,13 @@ test('le calcul liste chaque dépense, et la somme des lignes fait le virement',
   assert.deepEqual(s.lines.map(l => l.label), ['loyer', 'edf', 'net', 'Monoprix', 'Concert']);
   assert.deepEqual(s.lines[3], { group: 'shared', label: 'Monoprix', icon: 'cart', total: 8000, amount: 4000, from: 'M' });
   assert.equal(s.lines.reduce((t, l) => t + (l.from === s.from ? l.amount : -l.amount), 0), s.transfer);
+});
+test('un nouveau mois reprend les charges du dernier mois connu, sans son virement', () => {
+  const months = { '2026-09': { salaries: { M: 1 }, fixed: [] }, '2026-11': { ...nov, settledAt: 5 } };
+  assert.deepEqual(monthData(months, '2027-01'), { salaries: nov.salaries, fixed: nov.fixed, copiedFrom: '2026-11' });
+  assert.equal(monthData(months, '2026-11'), months['2026-11']);
+  assert.equal(monthData(months, '2026-10')!.copiedFrom, '2026-09');
+  assert.equal(monthData(months, '2026-08'), undefined);
 });
 test('sans date : ne compte dans aucun mois', () => {
   assert.equal(summarize('2026-11', nov, [e({ amount: 5000, month: null })], 'M', 'L').transfer, summarize('2026-11', nov, [], 'M', 'L').transfer);

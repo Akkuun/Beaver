@@ -3,7 +3,7 @@ import { AppState, Pressable, View } from 'react-native';
 import app from '../app.json';
 import { canInstall, cleanDownloads, installApk } from './install';
 import { useL } from './lang';
-import { ON_ACCENT, useTheme } from './theme';
+import { useTheme } from './theme';
 import { Icon, IconButton, T } from './ui';
 import { isNewer, readRelease, type Release } from './version';
 
@@ -57,7 +57,7 @@ export function UpdateBar() {
             <T k="strong">{L.updateReady(release.version)}</T>
             <T k="small">{loading ? L.downloading(percent) : status === 'install-failed' ? L.installFailed : open ? L.hideNews : L.whatsNew}</T>
           </Pressable>
-          {!loading && <Pressable accessibilityRole="button" onPress={install} style={({ pressed }) => ({ minHeight: 44, borderRadius: 14, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: t.accent, opacity: pressed ? 0.8 : 1 })}><T k="strong" color={ON_ACCENT}>{status === 'install-failed' ? L.retry : L.updateNow}</T></Pressable>}
+          {!loading && <Pressable accessibilityRole="button" onPress={install} style={({ pressed }) => ({ minHeight: 44, borderRadius: 14, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: t.primary, opacity: pressed ? 0.8 : 1 })}><T k="strong" color={t.on}>{status === 'install-failed' ? L.retry : L.updateNow}</T></Pressable>}
           {!loading && <IconButton name="close" label={L.updateLater} onPress={() => setClosed(release.version)} />}
         </View>
         {loading && <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: percent }} style={{ height: 6, borderRadius: 3, backgroundColor: t.primary + '1f', marginRight: 12 }}><View style={{ width: `${percent}%`, height: 6, borderRadius: 3, backgroundColor: t.primary }} /></View>}

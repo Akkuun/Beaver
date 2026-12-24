@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Expense, Month } from './calc';
+import type { ItemId, Owned, Project } from './lodge';
 import {
   addDoc, arrayUnion, askGoogle, auth, collection, createUserWithEmailAndPassword, db, deleteDoc, deleteUser, doc, EmailAuthProvider, getDoc, getDocs,
-  onAuthStateChanged, onSnapshot, reauthenticateWithCredential, setDoc, signInWithCredential, updateDoc, updatePassword, writeBatch,
+  onAuthStateChanged, onSnapshot, query, reauthenticateWithCredential, setDoc, signInWithCredential, updateDoc, updatePassword, where, writeBatch,
 } from './firebase';
 
 export type Profile = { name: string; coupleId?: string; palette?: string };
@@ -42,8 +43,23 @@ export async function signInGoogle() {
 }
 export const saveProfile = (uid: string, p: Partial<Profile>) => setDoc(user(uid), p, { merge: true });
 
+/** Le couple dont on est déjà membre, d'après le serveur. À défaut d'un couple complet, celui qui attend encore. */
+export async function findCouple(uid: string) {
+  const q = await getDocs(query(collection(db, 'couples'), where('members', 'array-contains', uid)));
+  if (q.metadata.fromCache) throw new Error('offline');
+  const all = q.docs.map(d => ({ id: d.id, full: (d.data() as Couple).members.length === 2 }));
+  return all.find(c => c.full) ?? all[0];
+}
+/** Remet la personne dans son couple complet si son profil l'a perdu ou en désigne un autre. */
+export async function restoreCouple(uid: string, current?: string) {
+  const c = await findCouple(uid);
+  if (c?.full && c.id !== current) await saveProfile(uid, { coupleId: c.id });
+}
+
 // Le profil n'est relié au couple qu'une fois l'accès confirmé par le serveur : avant, ses données sont interdites.
 export async function createCouple(uid: string, name: string) {
+  const mine = await findCouple(uid);
+  if (mine) return saveProfile(uid, { coupleId: mine.id }); // jamais deux couples pour une personne
   const ref = doc(collection(db, 'couples')), code = newCode(), b = writeBatch(db);
   b.set(ref, { members: [uid], names: { [uid]: name }, inviteCode: code });
   b.set(doc(db, 'invites', code), { coupleId: ref.id });
@@ -74,13 +90,12 @@ export async function changePassword(email: string, old: string, next: string) {
 export async function deleteAccount(uid: string, email: string, password?: string) {
   if (password === undefined) await reauthenticateWithCredential(auth.currentUser!, (await askGoogle()).credential);
   else await confirmIdentity(email, password);
-  const vault = await getDocs(collection(db, 'users', uid, 'vault')), b = writeBatch(db);
-  vault.docs.forEach((d: { ref: Parameters<typeof b.delete>[0] }) => b.delete(d.ref));
+  const own = await Promise.all(['vault', 'projects'].map(k => getDocs(collection(db, 'users', uid, k)))), b = writeBatch(db);
+  own.forEach(q => q.docs.forEach((d: { ref: Parameters<typeof b.delete>[0] }) => b.delete(d.ref)));
   b.delete(user(uid));
   await b.commit();
   await deleteUser(auth.currentUser!);
 }
-export const sendBug = (uid: string, text: string, version: string, device: string) => addDoc(collection(db, 'bugs'), { uid, text, version, device, at: Date.now() });
 
 export const saveMonth = (cid: string, id: string, m: Partial<Month>) => setDoc(doc(sub(cid, 'months'), id), m, { merge: true });
 export const saveExpense = ({ id, ...e }: Expense, cid: string) => (id ? setDoc(doc(sub(cid, 'expenses'), id), e) : addDoc(sub(cid, 'expenses'), e));
@@ -88,6 +103,15 @@ export const patchExpense = (cid: string, id: string, e: Partial<Expense>) => up
 export const removeExpense = (cid: string, id: string) => deleteDoc(doc(sub(cid, 'expenses'), id));
 export const addSource = (cid: string, s: Omit<Source, 'id'>) => addDoc(sub(cid, 'sources'), s);
 export const saveVault = (uid: string, month: string, amount: number) => setDoc(doc(db, 'users', uid, 'vault', month), { amount });
+
+const projects = (p: { uid: string; cid: string; shared: boolean }) => (p.shared ? sub(p.cid, 'projects') : collection(db, 'users', p.uid, 'projects'));
+type Where = { uid: string; cid: string; shared: boolean };
+/** Projet d'épargne : rangé chez le couple s'il est à deux, sinon dans l'espace privé de la personne. */
+export const saveProject = (w: Where, id: string | undefined, p: Pick<Project, 'name' | 'icon' | 'goal'>) => (id ? setDoc(doc(projects(w), id), p, { merge: true }) : addDoc(projects(w), { ...p, saved: {} }));
+export const saveInProject = (w: Where, id: string, month: string, amount: number) => setDoc(doc(projects(w), id), { saved: { [w.uid]: { [month]: amount } } }, { merge: true });
+export const removeProject = (w: Where, id: string) => deleteDoc(doc(projects(w), id));
+/** Achète un objet, ou choisit s'il est visible sur la hutte. */
+export const setItem = (cid: string, id: ItemId, shown: boolean) => setDoc(doc(sub(cid, 'hut'), 'main'), { [id]: shown }, { merge: true });
 
 type Account = { uid: string; email: string | null; hasPassword: boolean };
 export function useUser() {
@@ -102,10 +126,10 @@ export function useUser() {
 
 export type Store = {
   profile?: Profile | null; couple?: Couple; months: Record<string, Month>; expenses: Expense[];
-  sources: Source[]; vault: Record<string, number>; loaded: number; error?: string;
+  sources: Source[]; vault: Record<string, number>; mine: Project[]; ours: Project[]; owned: Owned; loaded: number; error?: string; slow?: boolean;
   waiting: Record<string, number>; // changements pas encore envoyés, par collection
 };
-const EMPTY: Store = { months: {}, expenses: [], sources: [], vault: {}, loaded: 0, waiting: {} };
+const EMPTY: Store = { months: {}, expenses: [], sources: [], vault: {}, mine: [], ours: [], owned: {}, loaded: 0, waiting: {} };
 type Meta = { metadata: { hasPendingWrites: boolean } };
 const LIVE = { includeMetadataChanges: true };
 
@@ -116,12 +140,19 @@ export function useStore(uid?: string): Store {
     waiting: wait ? { ...o.waiting, [wait[0]]: wait[1].filter(d => d.metadata.hasPendingWrites).length } : o.waiting,
   }));
   const fail = (e: Error) => { if (auth.currentUser) put({ error: e.message }); }; // à la déconnexion, les écoutes sont coupées : normal
+  const minor = () => {}; // projets et hutte : un refus ne doit pas bloquer le reste de l'app
+  const list = (q: { docs: { id: string; data: () => unknown }[] }, shared: boolean) => q.docs.map(d => ({ saved: {}, ...(d.data() as object), id: d.id, shared }) as unknown as Project);
   useEffect(() => {
     set(EMPTY);
     if (!uid) return;
     const stop = [
-      onSnapshot(user(uid), LIVE, d => put({ profile: d.exists() ? (d.data() as Profile) : null }, false, ['p', [d]]), fail),
+      onSnapshot(user(uid), LIVE, d => {
+        // Absent de cet appareil ne veut pas dire inexistant : on attend la réponse du serveur.
+        if (!d.exists() && d.metadata.fromCache) return put({ slow: true });
+        put({ profile: d.exists() ? (d.data() as Profile) : null, slow: false }, false, ['p', [d]]);
+      }, fail),
       onSnapshot(collection(db, 'users', uid, 'vault'), LIVE, q => put({ vault: Object.fromEntries(q.docs.map(d => [d.id, d.data().amount])) }, false, ['v', q.docs]), fail),
+      onSnapshot(collection(db, 'users', uid, 'projects'), LIVE, q => put({ mine: list(q, false) }, false, ['pm', q.docs]), minor),
     ];
     return () => stop.forEach(f => f());
   }, [uid]);
@@ -135,6 +166,8 @@ export function useStore(uid?: string): Store {
       onSnapshot(sub(cid, 'months'), LIVE, q => put({ months: Object.fromEntries(q.docs.map(d => [d.id, { salaries: {}, fixed: [], ...d.data() } as Month])) }, first('m'), ['m', q.docs]), fail),
       onSnapshot(sub(cid, 'expenses'), LIVE, q => put({ expenses: q.docs.map(d => ({ id: d.id, ...d.data(), pending: d.metadata.hasPendingWrites }) as Expense).sort((a, b) => b.date.localeCompare(a.date)) }, first('e'), ['e', q.docs]), fail),
       onSnapshot(sub(cid, 'sources'), LIVE, q => put({ sources: q.docs.map(d => ({ id: d.id, ...d.data() }) as Source) }, false, ['s', q.docs]), fail),
+      onSnapshot(sub(cid, 'projects'), LIVE, q => put({ ours: list(q, true) }, false, ['po', q.docs]), minor),
+      onSnapshot(doc(sub(cid, 'hut'), 'main'), LIVE, d => put({ owned: d.exists() ? (d.data() as Owned) : {} }, false, ['h', [d]]), minor),
     ];
     return () => stop.forEach(f => f());
   }, [cid]);

@@ -9,7 +9,7 @@ const post = async (url, body, method = 'POST') => {
   return r.json();
 };
 const enc = v => v === null ? { nullValue: null } : Array.isArray(v) ? { arrayValue: { values: v.map(enc) } }
-  : typeof v === 'object' ? { mapValue: { fields: fields(v) } } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v };
+  : typeof v === 'object' ? { mapValue: { fields: fields(v) } } : typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v };
 const fields = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)]));
 const put = (path, o) => post(`http://127.0.0.1:8080/v1/projects/demo-beaver/databases/(default)/documents/${path}`, { fields: fields(o) }, 'PATCH');
 const account = async email => (await post('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo', { email, password: 'beaver' })).localId;
@@ -36,6 +36,9 @@ await add(m1, 3, 'Console', 'Fnac', 'gamepad-variant', 'loisirs', 47000, C, A, m
 await add(null, 8, 'Vinyl records', 'Vinyl', 'album', 'loisirs', 4200, C, A);
 await add(null, 10, 'Train tickets', 'Train', 'train', 'loisirs', 9800, A, 'half');
 for (const [u, v] of [[A, 15000], [C, 40000]]) for (const m of [m2, m1, now]) await put(`users/${u}/vault/${m}`, { amount: v });
+
+await put('couples/demo/projects/japan', { name: 'Trip to Japan', icon: 'airplane', goal: 300000, saved: { [A]: { [m2]: 15000, [m1]: 20000 }, [C]: { [m1]: 25000, [now]: 25000 } } });
+await put('couples/demo/hut/main', { flowers: true });
 
 const lan = process.env.DEMO_LAN === '1';
 const ips = Object.values(networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => i.address);

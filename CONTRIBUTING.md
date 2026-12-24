@@ -40,7 +40,7 @@ Sign in as `alex@demo.fr` or `camille@demo.fr`, password `beaver`. Data resets o
    npx firebase-tools@14 deploy --only firestore:rules --project PROJECT_ID
    ```
 
-Bug reports sent from the app land in the `bugs` collection, readable only from the Firebase console.
+Bug reports and ideas are GitHub issues: the app only opens the prefilled form.
 
 ## Automatic builds
 
