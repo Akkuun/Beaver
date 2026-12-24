@@ -4,13 +4,14 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useApp } from '../app-context';
 import { type Category, type Expense, nextMonth, parseAmount, summarize } from '../calc';
 import { patchExpense, saveVault } from '../data';
+import { FaceOf } from '../faces';
 import { useL } from '../lang';
 import { type Project, savedIn, savedTotal } from '../lodge';
 import { Banner, CutLog, useLook } from '../scene';
 import { useTheme } from '../theme';
 import { Button, Card, Chips, Danger, Field, Group, Head, Icon, IconButton, Page, Row, Segment, T } from '../ui';
 
-const AccountButton = ({ color }: { color?: string }) => { const a = useApp(), L = useL(); return a.wide ? null : <IconButton name="account-circle" label={L.myAccount} color={color} onPress={() => a.open({ k: 'account' })} />; };
+const AccountButton = () => { const a = useApp(), L = useL(); return a.wide ? null : <Pressable accessibilityRole="button" accessibilityLabel={L.myAccount} onPress={() => a.open({ k: 'account' })} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}><FaceOf ring uid={a.uid} size={32} /></Pressable>; };
 export function MonthHead({ color, go, points }: { points?: number; color: string; go?: (dir: number) => void }) {
   const { month, setMonth, open } = useApp(), L = useL(), move = go ?? ((dir: number) => setMonth(nextMonth(month, dir)));
   return (
@@ -20,7 +21,7 @@ export function MonthHead({ color, go, points }: { points?: number; color: strin
       <IconButton name="chevron-right" label={L.nextMonth} color={color} onPress={() => move(1)} />
       <View style={{ marginLeft: 'auto', flexDirection: 'row', alignItems: 'center' }}>
         {points !== undefined && <Pressable accessibilityRole="button" accessibilityLabel={`${L.lodge}, ${L.points(points)}`} onPress={() => open({ k: 'lodge' })} style={{ minHeight: 48, minWidth: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}><Icon name="star-four-points" size={18} color={color} /><T k="strong" color={color}>{String(points)}</T></Pressable>}
-        <AccountButton color={color} />
+        <AccountButton />
       </View>
     </View>
   );
@@ -33,14 +34,14 @@ export function ExpensesTab() {
   const dated = list.filter(e => !e.plan), plans = list.filter(e => e.plan), days = [...new Set(dated.map(e => e.date))];
   const total = list.filter(e => e.month === a.month).reduce((s, e) => s + e.amount, 0) + fixed.reduce((s, x) => s + x.amount, 0);
   const who = (e: Expense) => `${L.paidBy(a.name(e.paidBy))}, ${e.split === 'half' ? '50/50' : e.split === 'prorata' ? L.prorataLow : L.forWho(a.name(e.split))}`;
-  const row = (e: Expense) => <Row key={e.id} icon={e.icon} title={e.label} detail={e.plan ? L.inTimes(e.plan.length, a.name(e.paidBy)) : who(e)} value={L.euro(e.amount)} pending={e.pending} onPress={() => a.open(e.plan ? { k: 'plan', id: e.id } : { k: 'form', id: e.id })} />;
+  const row = (e: Expense) => <Row key={e.id} icon={e.icon} badge={<FaceOf uid={e.paidBy} size={20} />} title={e.label} detail={e.plan ? L.inTimes(e.plan.length, a.name(e.paidBy)) : who(e)} value={L.euro(e.amount)} pending={e.pending} onPress={() => a.open(e.plan ? { k: 'plan', id: e.id } : { k: 'form', id: e.id })} />;
   return (
     <Page fab={a.data?.settledAt ? undefined : { label: L.addExpense, onPress: () => a.open({ k: 'form' }) }}
       banner={<Banner night={night}><MonthHead color={ink} /><View style={{ paddingHorizontal: 20 }}><T color={ink}>{f === 'tout' ? L.spentTogether : L.filters[f]}</T><T k="huge" color={ink} style={{ fontSize: 40, lineHeight: 48 }}>{L.euro(total)}</T></View></Banner>}>
       <Chips options={(['tout', 'fixe', 'courses', 'maison', 'loisirs'] as const).map(k => [k, L.filters[k]])} value={f} onChange={setF} />
       {days.map(d => <Group key={d} minor title={L.date(d)}>{dated.filter(e => e.date === d).map(row)}</Group>)}
       {plans.length > 0 && <Group minor title={L.instalments}>{plans.map(row)}</Group>}
-      {fixed.length > 0 && <Group minor title={L.fixedBills}>{fixed.map(x => <Row key={x.id} icon={x.icon} title={x.label} detail={L.paidBy(a.name(x.paidBy))} value={L.euro(x.amount)} onPress={() => a.open({ k: 'prepare' })} />)}</Group>}
+      {fixed.length > 0 && <Group minor title={L.fixedBills}>{fixed.map(x => <Row key={x.id} icon={x.icon} badge={<FaceOf uid={x.paidBy} size={20} />} title={x.label} detail={L.paidBy(a.name(x.paidBy))} value={L.euro(x.amount)} onPress={() => a.open({ k: 'prepare' })} />)}</Group>}
       {!list.length && !fixed.length && <Empty>{L.noExpense}</Empty>}
     </Page>
   );
@@ -56,13 +57,13 @@ export const remaining = (e: Expense, settled: (m: string) => boolean) => (e.pla
 export function LaterTab() {
   const a = useApp(), L = useL(), { ink } = useLook(), plans = a.expenses.filter(e => e.plan && remaining(e, a.settled) > 0), later = a.expenses.filter(e => !e.plan && !e.month), done = a.expenses.filter(e => e.plan && !remaining(e, a.settled));
   return (
-    <Page banner={<Banner h={140}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6, paddingLeft: 20, paddingRight: 8, minHeight: 54 }}><T k="title" color={ink}>{L.toSettle}</T><AccountButton color={ink} /></View></Banner>}>
+    <Page banner={<Banner h={140}><View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6, paddingLeft: 20, paddingRight: 8, minHeight: 54 }}><T k="title" color={ink}>{L.toSettle}</T><AccountButton /></View></Banner>}>
       <T k="head">{L.instalments}</T>
       {!plans.length && <Empty>{L.noPlan}</Empty>}
       {plans.map(e => { const n = e.plan!.filter(p => a.settled(p.month)).length; return <Card key={e.id}><Row icon={e.icon} title={e.label} detail={L.planProgress(n, e.plan!.length)} value={L.euro(remaining(e, a.settled))} onPress={() => a.open({ k: 'plan', id: e.id })} /><Steps e={e} /></Card>; })}
       <T k="head">{L.noDate}</T>
       {!later.length && <Empty>{L.nothingWaiting}</Empty>}
-      {later.map(e => <Card key={e.id}><Row icon={e.icon} title={e.label} detail={L.paidBy(a.name(e.paidBy))} value={L.euro(e.amount)} onPress={() => a.open({ k: 'form', id: e.id })} />{!a.settled(a.month) && <Button kind="outline" label={L.settleIn(L.monthIn(a.month))} onPress={() => a.run(patchExpense(a.cid, e.id, { month: a.month }))} />}</Card>)}
+      {later.map(e => <Card key={e.id}><Row icon={e.icon} badge={<FaceOf uid={e.paidBy} size={20} />} title={e.label} detail={L.paidBy(a.name(e.paidBy))} value={L.euro(e.amount)} onPress={() => a.open({ k: 'form', id: e.id })} />{!a.settled(a.month) && <Button kind="outline" label={L.settleIn(L.monthIn(a.month))} onPress={() => a.run(patchExpense(a.cid, e.id, { month: a.month }))} />}</Card>)}
       {done.length > 0 && <Group title={L.done}>{done.map(e => <Row key={e.id} icon={e.icon} title={e.label} detail={L.doneIn(L.monthIn(e.plan!.at(-1)!.month))} value={L.euro(e.amount)} onPress={() => a.open({ k: 'plan', id: e.id })} />)}</Group>}
     </Page>
   );
@@ -94,7 +95,7 @@ export function MineTab() {
   const save = () => { const v = txt.trim() ? parseAmount(txt) : 0; if (v === null) return setErr(L.badAmount); setErr(''); a.run(saveVault(a.uid, a.month, v)); };
   return (
     <Page banner={<Banner h={140} night={night}><MonthHead color={ink} /></Banner>}>
-      <Segment fill options={[a.uid, a.other].map(v => ({ v, label: a.name(v) }))} value={who} onChange={setWho} />
+      <Segment fill options={[a.uid, a.other].map(v => ({ v, label: a.name(v), icon: <FaceOf uid={v} size={26} /> }))} value={who} onChange={setWho} />
       {whole > 0 ? <View style={{ alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={270} height={270} viewBox="0 0 200 200" accessibilityLabel={L.breakdown(a.name(who))}><Path d={BARK} fill="#6d4426" /><Circle cx={100} cy={100} r={92.5} fill={t.bg} />{arcs}{[81, 71, 61].map(r => <Circle key={r} cx={100} cy={100} r={r} fill="none" stroke="#24150e" strokeOpacity={0.14} strokeWidth={1.4} />)}</Svg>
         <View style={{ position: 'absolute', alignItems: 'center' }}><T k="small">{rest < 0 ? L.over : L.left}</T><T k="title" style={{ fontSize: 20 }}>{L.euro(Math.abs(rest))}</T></View>

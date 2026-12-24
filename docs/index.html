@@ -15,34 +15,37 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="The Beaver logo with the words Join me on Beaver">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1d4a2c">
+<meta name="theme-color" content="#cfe5df">
 <style>
-@font-face{font-family:Gabarito;src:url(fonts/gabarito.ttf);font-weight:700;font-display:swap}@font-face{font-family:Figtree;src:url(fonts/figtree.ttf);font-weight:400;font-display:swap}@font-face{font-family:Figtree;src:url(fonts/figtree-600.ttf);font-weight:600;font-display:swap}
+@font-face{font-family:Onest;src:url(fonts/onest.ttf);font-weight:400;font-display:swap}@font-face{font-family:Onest;src:url(fonts/onest-600.ttf);font-weight:600;font-display:swap}@font-face{font-family:Onest;src:url(fonts/onest-800.ttf);font-weight:800;font-display:swap}
 *{box-sizing:border-box;margin:0}
-body{font:400 17px/1.5 Figtree,system-ui,sans-serif;color:#1d4a2c;background:#fff}
-header{background:#1d4a2c;color:#fff;padding:40px 20px 96px;text-align:center}
-.logo{width:92px;color:#f2c14e}
-h1{font:700 clamp(32px,8vw,46px)/1.1 Gabarito,system-ui,sans-serif;margin:14px 0 8px;text-wrap:balance}
-main{max-width:480px;margin:-64px auto 0;padding:0 16px 48px;display:grid;gap:24px}
+body{font:400 17px/1.5 Onest,system-ui,sans-serif;color:#1d4a2c;background:#fff}
+header{position:relative;background:#cfe5df;color:#1d4a2c;padding:40px 20px 120px;text-align:center;border-bottom:4px solid #4b98a0}
+.bank{position:absolute;left:0;bottom:0;width:100%;height:96px}
+.logo{width:104px}
+h1{font:800 clamp(32px,8vw,46px)/1.1 Onest,system-ui,sans-serif;margin:14px 0 8px;text-wrap:balance}
+main{position:relative;max-width:480px;margin:-64px auto 0;padding:0 16px 48px;display:grid;gap:24px}
 .card{background:#fff;border-radius:26px;padding:24px 20px;box-shadow:0 6px 28px rgba(29,74,44,.16);display:grid;gap:14px;text-align:center}
 .code{display:grid;gap:4px;background:#edf3e6;border-radius:18px;padding:16px 12px}
 .code[hidden]{display:none}
-.code strong{font:700 clamp(30px,10vw,40px)/1.15 Gabarito,system-ui,sans-serif;letter-spacing:.1em;margin-right:-.1em}
-a,button{font:600 17px/1.3 Figtree,system-ui,sans-serif;color:inherit}
+.code strong{font:800 clamp(30px,10vw,40px)/1.15 Onest,system-ui,sans-serif;letter-spacing:.1em;margin-right:-.1em}
+a,button{font:600 17px/1.3 Onest,system-ui,sans-serif;color:inherit}
 button{background:none;border:0;padding:12px;cursor:pointer;justify-self:center}
 .main{display:block;background:#f2c14e;color:#24150e;border-radius:18px;padding:16px;text-decoration:none}
 a:focus-visible,button:focus-visible{outline:3px solid #3c6fb0;outline-offset:2px}
 small{font-size:15px;color:#56645a}
 ol{padding:0;list-style:none;counter-reset:n;display:grid;gap:14px}
 li{counter-increment:n;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
-li::before{content:counter(n);font:700 17px/34px Gabarito,sans-serif;text-align:center;height:34px;border-radius:12px;background:#edf3e6}
+li::before{content:counter(n);font:800 17px/34px Onest,sans-serif;text-align:center;height:34px;border-radius:12px;background:#edf3e6}
 li span{padding-top:4px}
 img{width:100%;max-width:280px;height:auto;justify-self:center;border-radius:28px;border:1px solid #d3ccc6}
 footer{text-align:center}
 </style>
 </head>
 <body>
-<header><svg class="logo" viewBox="84 100 344 350" role="img" aria-label="Beaver"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path fill="#fff" d="M0 0h512v512H0z"/><rect x="214" y="234" width="84" height="56" rx="28"/><circle cx="184" cy="222" r="17"/><circle cx="328" cy="222" r="17"/><path d="M196 322h120v128H196z"/></mask><g fill="currentColor"><g mask="url(#m)"><circle cx="146" cy="158" r="46"/><circle cx="366" cy="158" r="46"/><rect x="100" y="112" width="312" height="292" rx="142"/></g><path d="M208 334h44v88a14 14 0 0 1-14 14h-16a14 14 0 0 1-14-14zM260 334h44v88a14 14 0 0 1-14 14h-16a14 14 0 0 1-14-14z"/></g></svg><h1 data-t="title">Your expenses for two, on Beaver</h1><p data-t="tag">Expenses for two, settled every month.</p></header>
+<header><svg class="logo" viewBox="210 264 604 484" role="img" aria-label="Beaver"><Circle cx="332" cy="330" r="62" fill="#3b2418" /><Circle cx="692" cy="330" r="62" fill="#3b2418" /><Path fill="#8a5a3a" d="M512 270c150 0 224 90 236 206 52 30 74 84 58 140-22 80-130 130-294 130s-272-50-294-130c-16-56 6-110 58-140 12-116 86-206 236-206z" />
+      <Path fill="#f0c890" d="M512 520c120 0 214 34 214 96s-94 92-214 92-214-30-214-92 94-96 214-96z" /><Circle cx="410" cy="446" r="28" fill="#1b100a" /><Circle cx="614" cy="446" r="28" fill="#1b100a" /><Circle cx="419" cy="437" r="9" fill="#fff" /><Circle cx="623" cy="437" r="9" fill="#fff" />
+      <Rect x="442" y="508" width="140" height="84" rx="42" fill="#3b2418" /><Path d="M512 590v52" stroke="#3b2418" stroke-width="14" /><Path fill="#fff" d="M448 640h60v78q0 20-20 20h-20q-20 0-20-20zM516 640h60v78q0 20-20 20h-20q-20 0-20-20z" /></svg><h1 data-t="title">Your expenses for two, on Beaver</h1><p data-t="tag">Expenses for two, settled every month.</p><svg class="bank" viewBox="0 0 510 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#a3c8bb" d="M0 100V60C40 40 90 24 150 30S250 66 320 60S400 34 440 48S482 74 510 60V100z"/></svg></header>
 <main>
 <section class="card">
 <div class="code" id="box" hidden><small data-t="code">Your code to join the couple</small><strong id="code"></strong><button id="copy" data-t="copy">Copy the code</button></div>

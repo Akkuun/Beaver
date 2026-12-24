@@ -1,20 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, View } from 'react-native';
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useApp } from '../app-context';
 import { type Line, nextMonth, ratio, summarize } from '../calc';
 import { saveMonth } from '../data';
+import { FaceOf } from '../faces';
 import { useL } from '../lang';
-import { css, Log, type LogMove, NIGHT, Scene, SCENE_H, useLodge, useLook, useSky } from '../scene';
+import { monthNumber } from '../places';
+import { onBank } from '../lodge';
+import { css, GoalButtons, Log, type LogMove, monthIndex, NIGHT, Scene, SCENE_H, Stamp, useLodge, useLook, useSky, useTravel } from '../scene';
 import { Action, Icon, IconButton, T } from '../ui';
 import { MonthHead } from './Tabs';
 
 const ROW = 46, HEAD = 34, LIST_TOP = SCENE_H + 28;
 // Ce que l'écran a déjà montré, pour n'animer que les nouvelles dépenses et faire défiler le montant depuis l'ancien.
 const seen = new Map<string, Set<string>>(), amounts = new Map<string, number>();
+let opened = false; // l'arrivée des rondins et le compteur ne jouent qu'à l'ouverture : changer de mois reste léger
 
 function Amount({ id, value, color, still }: { id: string; value: number; color: string; still: boolean }) {
-  const L = useL(), [shown, setShown] = useState(still ? value : amounts.get(id) ?? 0), now = useRef(shown);
+  const L = useL(), [shown, setShown] = useState(still ? value : amounts.get(id) ?? (opened ? value : 0)), now = useRef(shown);
   useEffect(() => {
     amounts.set(id, value);
     const from = now.current, start = Date.now(); let frame = 0;
@@ -57,31 +61,44 @@ export function MonthTab() {
     y += HEAD;
     return (
       <View key={g.u} style={{ marginTop: gi ? 16 : 0 }}>
-        <View style={{ minHeight: HEAD, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}><T color="#fff">{L.owesShort(name(g.u))}</T><T k="strong" color="#fff">{L.euro(g.sum)}</T></View>
+        <View style={{ minHeight: HEAD, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><FaceOf uid={g.u} size={26} /><T color="#fff">{L.owesShort(name(g.u))}</T></View><T k="strong" color="#fff">{L.euro(g.sum)}</T></View>
         {g.lines.map(l => {
           const base = `${l.group}|${l.from}|${l.total}|${l.label}`, key = `${base}|${ids.filter(k => k.startsWith(base)).length}`, i = n++, rise = y + ROW / 2 + LIST_TOP - SCENE_H + 24; ids.push(key); y += ROW;
-          return <LogRow key={`${month}${key}`} l={l} still={still} birch={g.u !== s.from} width={Math.max(54, room * (room < 340 ? 0.34 : 0.4) * (l.amount / biggest))} first={night ? null : !known ? { k: 'enter', i } : known.has(key) ? null : { k: 'fall' }} leave={leaving ? { k: 'fly', i, rise } : null} />;
+          return <LogRow key={`${month}${key}`} l={l} still={still} birch={g.u !== s.from} width={Math.max(54, room * (room < 340 ? 0.34 : 0.4) * (l.amount / biggest))} first={night ? null : !known ? (!opened || !view.quick ? { k: 'enter', i } : null) : known.has(key) ? null : { k: 'fall' }} leave={leaving ? { k: 'fly', i, rise } : null} />;
         })}
       </View>
     );
   });
   const shown = ids.join();
-  useEffect(() => { if (!night && !leaving) seen.set(id, new Set(ids)); }, [id, shown, night, leaving]);
+  useEffect(() => { if (!night && !leaving) seen.set(id, new Set(ids)); opened = true; }, [id, shown, night, leaving]);
 
-  const off = useSharedValue(0), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Le paysage avance d'un seul élan. Pendant ce temps, les chiffres s'effacent, le mois change, puis ils reviennent.
+  const travel = useTravel(month, !night && !leaving), shift = useSharedValue(0), fade = useSharedValue(1), timer = useRef<ReturnType<typeof setTimeout>>(undefined), aim = useRef(month), side = useRef(1), first = useRef(true);
   useEffect(() => () => clearTimeout(timer.current), []);
+  const arrive = () => { shift.value = side.current * 48; shift.value = withTiming(0, { duration: 340 }); fade.value = withTiming(1, { duration: 280 }); };
+  useEffect(() => { if (!timer.current) aim.current = month; if (first.current) first.current = false; else if (!still) arrive(); }, [month]);
   const go = (dir: number) => {
-    if (still) return a.setMonth(nextMonth(month, dir));
-    if (timer.current) return;
-    off.value = withTiming(-dir, { duration: 220 });
-    timer.current = setTimeout(() => { timer.current = undefined; a.setMonth(nextMonth(month, dir)); off.value = withSequence(withTiming(dir, { duration: 0 }), withTiming(0, { duration: 420 })); }, 230);
+    aim.current = nextMonth(aim.current, dir); side.current = dir;
+    if (still) return a.setMonth(aim.current);
+    travel.to(monthIndex(aim.current));
+    fade.value = withTiming(0, { duration: 130 }); shift.value = withTiming(-dir * 48, { duration: 130 });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { timer.current = undefined; if (aim.current === now.current.month) arrive(); else a.setMonth(aim.current); }, 140);
   };
-  const goRef = useRef(go); goRef.current = go;
-  const pan = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 24 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
-    onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 60) goRef.current(g.dx > 0 ? -1 : 1); },
-  }), []);
-  const slide = useAnimatedStyle(() => ({ transform: [{ translateX: off.value * w }] }));
+  const now = useRef({ go, month, w, travel }); now.current = { go, month, w, travel };
+  // Le doigt entraîne le paysage ; au relâchement, on va au mois voisin ou on revient.
+  const pan = useMemo(() => {
+    const back = () => { const { travel: v, month: m } = now.current; v.to(monthIndex(m), true); shift.value = withTiming(0, { duration: 250 }); };
+    return PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => !still && !timer.current && Math.abs(g.dx) > 16 && Math.abs(g.dx) > 2 * Math.abs(g.dy),
+      onPanResponderMove: (_, g) => { const { travel: v, month: m, w: width } = now.current; v.pos.value = monthIndex(m) - v.base - g.dx / v.stride(width); shift.value = g.dx * 0.4; },
+      onPanResponderRelease: (_, g) => { if (Math.abs(g.dx) > 60) now.current.go(g.dx > 0 ? -1 : 1); else back(); },
+      onPanResponderTerminationRequest: () => false, // la liste ne reprend pas un glissement déjà commencé
+      onPanResponderTerminate: back,
+    });
+  }, [still]);
+  const slide = useAnimatedStyle(() => ({ opacity: fade.value, transform: [{ translateX: shift.value }] }));
+  const goals = useMemo(() => onBank(a.ours), [a.ours]);
   const look = useLook(night, month), { ink } = look;
   useSky(!a.wide, look);
 
@@ -90,10 +107,11 @@ export function MonthTab() {
   const line = (label: string, value: string) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderColor: '#ffffff33' }}><T color="#fff" style={{ flexShrink: 1 }}>{label}</T><T k="strong" color="#fff">{value}</T></View>;
   const add = <Action label={L.expense} a11y={L.addExpense} icon="plus" full={!!data} onPress={() => a.open({ k: 'form' })} />;
   return (
-    <Animated.View {...pan.panHandlers} onLayout={e => setW(Math.round(e.nativeEvent.layout.width))} style={[{ flex: 1, overflow: 'hidden', backgroundColor: night ? NIGHT.water : look.colors.water }, !still && css({ transitionProperty: 'backgroundColor', transitionDuration: view.quick ? '0.15s' : '1.4s' })]}>
+    <Animated.View {...pan.panHandlers} onLayout={e => setW(Math.round(e.nativeEvent.layout.width))} style={[{ flex: 1, overflow: 'hidden', backgroundColor: night ? NIGHT.water : look.colors.water }, !still && css({ transitionProperty: 'backgroundColor', transitionDuration: view.quick ? '0.5s' : '1.4s' })]}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}>
-        <Scene w={w} hut={home} look={look} night={night} quick={view.quick} off={off} still={still} />
+        <Scene w={w} goals={goals} worn={home.worn} hut={{ ...home, settled: m => a.settled(m) }} look={look} night={night} quick={view.quick} travel={travel} still={still} />
         <Pressable accessibilityRole="button" accessibilityLabel={L.lodge} onPress={() => a.open({ k: 'lodge' })} style={{ position: 'absolute', left: 48, top: SCENE_H - 92, width: 160, height: 92, zIndex: 1 }} />
+        <GoalButtons goals={goals} travel={travel} w={w} month={month} onPress={id => a.open({ k: 'project', id })} />
         <View style={{ height: LIST_TOP }}>
           <MonthHead color={ink} go={go} points={home.points} />
           <Animated.View style={[box, slide]}>
@@ -106,6 +124,7 @@ export function MonthTab() {
           {night ? <View style={{ paddingTop: 34 }}>
             {line(L.spentTogether, L.euro(spent))}
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: detail }} onPress={() => setDetail(!detail)} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><T k="strong" color="#fff">{L.nExpenses(count)}</T><Icon name={detail ? 'chevron-up' : 'chevron-down'} color="#fff" /></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => a.open({ k: 'journal' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderTopWidth: 1, borderColor: '#ffffff33' }}><Stamp n={monthNumber(month)} on size={64} /><View style={{ flex: 1, minWidth: 0 }}><T k="strong" color="#fff">{L.places[monthNumber(month) - 1]}</T><T k="small" color="#ffffffd9">{L.stampWon(Object.keys(home.stamps).length)}</T></View><Icon name="chevron-right" color="#fff" /></Pressable>
             {detail && list}
           </View> : list}
           {data && (!night || detail) && <View style={{ marginTop: 20, paddingTop: 12, borderTopWidth: 1, borderColor: '#ffffff33', flexDirection: 'row', alignItems: 'center', gap: 12 }}>

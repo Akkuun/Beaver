@@ -1,8 +1,9 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Children, type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, type TextInputProps, type TextStyle, View, type ViewStyle } from 'react-native';
-import Svg, { Circle, G, Mask, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import type { IconName } from './icons';
+import { BeaverHead } from './beaver-head';
 import { useL } from './lang';
 import { FONT, useTheme } from './theme';
 
@@ -136,11 +137,11 @@ export function Action({ label, a11y, icon, full, onPress }: { label: string; a1
     </Pressable>
   );
 }
-export function Row({ icon, title, detail, value, onPress, pending, on }: { on?: boolean; pending?: boolean; icon: string; title: string; detail?: string; value?: string; onPress?: () => void }) {
-  const L = useL();
+export function Row({ icon, title, detail, value, onPress, pending, on, badge, lead }: { lead?: ReactNode; on?: boolean; badge?: ReactNode; pending?: boolean; icon: string; title: string; detail?: string; value?: string; onPress?: () => void }) {
+  const L = useL(), t = useTheme();
   return (
     <Pressable accessibilityRole={onPress ? 'button' : undefined} focusable={!!onPress} onPress={onPress} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, opacity: pressed && onPress ? 0.6 : 1 })}>
-      <Tile name={icon} on={on} />
+      <View>{lead ?? <Tile name={icon} on={on} />}{badge && <View style={{ position: 'absolute', right: -5, bottom: -5, borderRadius: 20, borderWidth: 2, borderColor: t.bg }}>{badge}</View>}</View>
       <View style={{ flex: 1, minWidth: 0 }}><T k="strong">{title}</T>{detail ? <T k="small">{detail}</T> : null}</View>
       {pending && <View accessible accessibilityLabel={L.pending}><Icon name="cloud-upload-outline" size={20} /></View>}
       {value ? <T k="strong">{value}</T> : null}
@@ -172,17 +173,6 @@ export function Danger({ children }: { children: ReactNode }) {
   const t = useTheme();
   return <View accessibilityRole="alert"><T color={t.danger} k="strong">{children}</T></View>;
 }
-export function Logo({ size = 120, color }: { size?: number; color?: string }) {
-  const t = useTheme();
-  return (
-    <Svg width={size} height={size} viewBox="84 100 344 350" accessibilityLabel="Beaver">
-      <Mask id="trous" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
-        <Rect width="512" height="512" fill="#fff" /><Rect x="214" y="234" width="84" height="56" rx="28" fill="#000" /><Circle cx="184" cy="222" r="17" fill="#000" /><Circle cx="328" cy="222" r="17" fill="#000" /><Path d="M196 322h120v128H196z" fill="#000" />
-      </Mask>
-      <G fill={color ?? t.primary}>
-        <G mask="url(#trous)"><Circle cx="146" cy="158" r="46" /><Circle cx="366" cy="158" r="46" /><Rect x="100" y="112" width="312" height="292" rx="142" /></G>
-        <Path d="M208 334h44v88a14 14 0 0 1-14 14h-16a14 14 0 0 1-14-14z M260 334h44v88a14 14 0 0 1-14 14h-16a14 14 0 0 1-14-14z" />
-      </G>
-    </Svg>
-  );
+export function Logo({ size = 120 }: { size?: number }) {
+  return <Svg width={size} height={(size * 484) / 604} viewBox="210 264 604 484" accessibilityLabel="Beaver"><BeaverHead /></Svg>;
 }

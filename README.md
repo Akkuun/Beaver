@@ -11,10 +11,10 @@
 </p>
 
 <p align="center">
-  <img src="docs/month.png" alt="December: Alex owes Camille €541.65, with the list of expenses behind that amount" width="24%">
-  <img src="docs/settle.png" alt="A console being repaid in three instalments, and two expenses with no date" width="24%">
-  <img src="docs/mine.png" alt="A chart showing where one salary goes" width="24%">
-  <img src="docs/account.png" alt="Account page with the language and colour choices" width="24%">
+  <img src="docs/month.png" alt="December: Alex owes Camille €541.65, with every expense drawn as a log on a river" width="24%">
+  <img src="docs/settled.png" alt="November is settled: night has fallen and the lodge is lit" width="24%">
+  <img src="docs/july.png" alt="July: the harbour and its lighthouse, with the lodge on the bank" width="24%">
+  <img src="docs/mine.png" alt="My month: a slice of trunk showing where one salary goes" width="24%">
 </p>
 
 One of you pays the rent, the other buys the groceries, someone advances the concert tickets. At the end of the month, who owes what? Beaver replaces the shared spreadsheet: you each note what you pay, and it gives you **one amount to transfer**.
@@ -25,23 +25,53 @@ One of you pays the rent, the other buys the groceries, someone advances the con
 
 **Flexible on everything else.** Groceries, home and leisure are 50/50 by default. Any expense can also be split by salary or belong to just one of you.
 
+**No mystery number.** Every expense behind the transfer is a log on the river, with its icon, its price and your part of it. The bigger the amount, the longer the log.
+
 **Big purchases, at your pace.** Repay a console with 25% this month, 35% the next, then the rest. Beaver tracks what is left, and you can finish early.
 
 **Not now? Later.** Keep an expense aside with no date, and add it to the month that suits you.
 
-**No mystery number.** Every line behind the transfer is there, with its icon, its price and your part of it.
-
-**Your own space.** See where your salary goes, and note what you put aside. Your partner cannot see your savings.
-
-**Projects and forecast.** Save for a trip on your own or together, and see what should be left in the coming months.
-
-**A lodge that grows.** Every month you settle makes it bigger. Settling on time and saving together earn points to decorate it.
-
 **Works without a connection.** Add an expense in the shop basement. It is kept on your phone and sent once you are back online.
+
+## Look ahead
+
+<p align="center">
+  <img src="docs/project.png" alt="A savings project for a trip to Japan: €850 of €3,000, with an estimated date" width="24%">
+  <img src="docs/forecast.png" alt="Forecast of what is left each month, actual then estimated" width="24%">
+  <img src="docs/settle.png" alt="A console being repaid in three instalments, and two expenses with no date" width="24%">
+  <img src="docs/account.png" alt="Account page in dark mode, with language, appearance and colours" width="24%">
+</p>
+
+**Your own month.** See where your salary goes, and note what you put aside. Your partner cannot see your savings.
+
+**Projects.** Save for a trip or a sofa, on your own or together. Beaver tells you when you should get there at your current pace.
+
+**Forecast.** See what should be left in the next six months, from your fixed bills, the instalments already planned and your recent spending.
+
+## A river that lives with you
+
+Every month is a place along the same river: snowy peaks in January, an orchard in bloom in April, a lighthouse in July, a Christmas village in December. The sky follows the time of day. The view follows your beaver along the bank, past new scenery, and back home. Swipe to travel from one month to the next, and when you settle one, night falls and your lodge lights up.
+
+<p align="center">
+  <img src="docs/journal.png" alt="The travel journal, with ten of its twelve stamps earned" width="24%">
+  <img src="docs/lodge.png" alt="The lodge page at dusk, with its shop and the couple’s points" width="24%">
+  <img src="docs/outfits.png" alt="The beaver trying on a scarf, a woolly hat and sunglasses" width="24%">
+  <img src="docs/face.png" alt="Choosing a profile picture among eight animals" width="24%">
+</p>
+
+**Your goal in sight.** Projects for two stand on the bank, with a pile of logs that grows as you save.
+
+**A travel journal.** Each month you settle earns the stamp of its place. Collect all twelve for a golden statue that cannot be bought.
+
+**A lodge to look after.** Points come from settling a month, doing it on time, several months in a row, and saving together. Never from spending. Use them for a lantern, a hat for the beaver, seasonal decorations, or the big purchase: a larger lodge.
+
+**You two.** Pick an animal as your profile picture, and see at a glance who paid for what.
+
+**A gentle reminder.** Your phone tells you when a month is ending and not settled yet. You can turn it off.
 
 ## On phone and tablet
 
-On a tablet, the month and its expenses sit side by side.
+On a tablet, the month and its expenses sit side by side. Dark mode follows your device, or your choice.
 
 <p align="center"><img src="docs/tablet.png" alt="Beaver on a tablet: the month on the left, its expenses on the right" width="90%"></p>
 
@@ -57,7 +87,7 @@ When a new version is out, Beaver tells you: tap **Update**, then confirm the in
 
 ## Your data
 
-Your shared expenses are visible to the two of you in the app, including projects for two. Your own savings and private projects are visible only to you. Data is stored with Google Firebase in Paris. As on most online services, whoever runs the project can technically access the database.
+Your shared expenses are visible to the two of you in the app, including your lodge and projects for two. Your own savings and private projects are visible only to you. Reminders are scheduled on your phone and send nothing. Data is stored with Google Firebase in Paris. As on most online services, whoever runs the project can technically access the database.
 
 You can delete your account from the app at any time. Shared expenses then stay available to your partner.
 

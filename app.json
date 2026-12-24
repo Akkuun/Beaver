@@ -29,6 +29,7 @@
     "plugins": [
       "expo-font",
       "expo-system-ui",
+      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#1d4a2c", "enableRemoteNotifications": false }],
       "@react-native-firebase/app",
       "@react-native-firebase/auth"
     ]

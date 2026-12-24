@@ -1,8 +1,9 @@
 import { type ReactNode, useState } from 'react';
-import { Linking, Platform, Pressable, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, Pressable, Switch, useWindowDimensions, View } from 'react-native';
 import app from '../../app.json';
 import { useApp } from '../app-context';
 import { changePassword, deleteAccount, rename, saveProfile } from '../data';
+import { FaceOf, useFace } from '../faces';
 import { auth, signOut } from '../firebase';
 import { useL } from '../lang';
 import { useOnline } from '../online';
@@ -77,15 +78,16 @@ function Delete() {
 }
 
 export function Account() {
-  const a = useApp(), L = useL(), t = useTheme(), online = useOnline(), { ink } = useLook(), { mode, setMode } = useMode(), [ask, setAsk] = useState(false);
+  const a = useApp(), L = useL(), t = useTheme(), online = useOnline(), { ink } = useLook(), { mode, setMode } = useMode(), [ask, setAsk] = useState(false), face = useFace();
   return (
     <Page banner={<Banner h={160}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 6, paddingHorizontal: 8, minHeight: 54 }}><IconButton name="arrow-left" label={L.back} color={ink} onPress={a.close} /><T k="head" color={ink}>{L.myAccount}</T></View>
-      <View style={{ paddingHorizontal: 20 }}><T k="title" color={ink}>{a.name(a.uid)}</T><T color={ink} lines={1}>{L.coupleWith(a.name(a.other))}</T></View>
+      <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', gap: 14 }}><Pressable accessibilityRole="button" accessibilityLabel={L.face} onPress={() => a.open({ k: 'face' })}><FaceOf ring uid={a.uid} size={64} /></Pressable><View style={{ flex: 1, minWidth: 0 }}><T k="title" color={ink}>{a.name(a.uid)}</T><T color={ink} lines={1}>{L.coupleWith(a.name(a.other))}</T></View></View>
     </Banner>}>
       <Group title={L.preferences}>
         <Line icon="translate" title={L.language} right={<LangToggle />} />
         <View style={{ paddingBottom: 14 }}><Line icon="theme-light-dark" title={L.appearance} /><Segment<Mode> fill options={(['auto', 'light', 'dark'] as const).map(v => ({ v, label: L.modes[v] }))} value={mode} onChange={setMode} /></View>
+        <Line icon="bell-outline" title={L.reminder} detail={a.reminder.on && a.reminder.blocked ? L.remindBlocked : L.remindHint} onPress={a.reminder.on && a.reminder.blocked ? () => Linking.openSettings() : undefined} right={<Switch accessibilityLabel={L.reminder} value={a.reminder.on} onValueChange={a.reminder.set} trackColor={{ true: t.primary, false: t.soft }} thumbColor={a.reminder.on ? t.on : t.bg} />} />
         <View>
           <Line icon="palette-outline" title={L.colours} detail={L.palettes[t.key]} />
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingBottom: 14 }}>
@@ -96,7 +98,7 @@ export function Account() {
           </View>
         </View>
       </Group>
-      <Group title={L.profile}><Name />{a.hasPassword && <Password />}</Group>
+      <Group title={L.profile}><Line icon="account-circle-outline" title={L.face} detail={L.animals[face(a.uid).animal]} right={<Icon name="chevron-right" size={22} color={t.muted} />} onPress={() => a.open({ k: 'face' })} /><Name />{a.hasPassword && <Password />}</Group>
       <Group title={L.help}>
         <Update />
         <Issues />

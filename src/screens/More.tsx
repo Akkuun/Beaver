@@ -1,17 +1,15 @@
 import { useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
-import { useReducedMotion, useSharedValue } from 'react-native-reanimated';
+import { Pressable, View } from 'react-native';
 import { useApp } from '../app-context';
 import { monthOf, nextMonth, parseAmount } from '../calc';
-import { removeProject, saveInProject, saveProject, setItem } from '../data';
+import { removeProject, saveInProject, saveProject } from '../data';
 import { forecast, type Point, reachedIn } from '../forecast';
-import { Hut } from '../hut';
 import { ICONS } from '../icons';
 import { useL } from '../lang';
-import { EARN, type ItemId, ITEMS, savedIn, savedTotal } from '../lodge';
-import { CutLog, NIGHT, Scene, useLodge, useLook, useSky } from '../scene';
+import { EARN, REAL_GOAL, savedIn, savedTotal, STEPS } from '../lodge';
+import { CutLog } from '../scene';
 import { useTheme } from '../theme';
-import { Button, Card, Danger, Field, Group, Head, Icon, IconButton, Label, Link, Page, Row, Segment, T, Tile } from '../ui';
+import { Button, Card, Danger, Field, Group, Head, IconButton, Label, Page, Row, Segment, T, Tile } from '../ui';
 import { Remove } from './Pages';
 import { progress } from './Tabs';
 
@@ -51,6 +49,7 @@ export function ProjectPage({ id }: { id?: string }) {
         <T>{L.ofGoal(L.euro(total), L.euro(p!.goal))}</T>
         <T k="title" style={{ fontSize: 32, lineHeight: 40 }}>{left > 0 ? L.goalLeft(L.euro(left)) : L.goalDone}</T>
         <CutLog h={48} parts={progress(p!)} />
+        {p!.shared && p!.goal >= REAL_GOAL && left > 0 && (() => { const next = STEPS.find(x => total < p!.goal * x); return <T k="small">{next ? L.nextStep(L.percent(next * 100), EARN.step) : L.nextGoal(EARN.goal)}</T>; })()}
         {reached && <T>{L.paceHint(L.month(reached, true).toLowerCase() === L.month(reached, true) ? L.month(reached, true) : `${L.monthIn(reached)} ${reached.slice(0, 4)}`)}</T>}
       </View>
       <Card><Field key={`${p!.id}${now}`} label={L.vaultField(L.monthIn(now))} icon="piggy-bank" suffix="€" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />{err ? <Danger>{err}</Danger> : null}<Button label={L.putAside} disabled={(amount.trim() ? parseAmount(amount) : 0) === put} onPress={save} /></Card>
@@ -91,40 +90,5 @@ export function ForecastPage() {
       <Group>{rows.map(([label, v]) => <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 11 }}><T style={{ flexShrink: 1 }}>{label}</T><T k="strong">{v < 0 ? `− ${L.euro(-v)}` : L.euro(v)}</T></View>)}<View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 11 }}><T k="strong">{L.left}</T><T k="strong" color={p.rest < 0 ? t.danger : undefined}>{L.euro(p.rest)}</T></View></Group>
       <T k="small">{L.forecastHint}</T>
     </Page>
-  );
-}
-
-export function LodgePage() {
-  const a = useApp(), L = useL(), t = useTheme(), home = useLodge(), look = useLook(), still = useReducedMotion(), off = useSharedValue(0), [w, setW] = useState(390), SKY_H = Math.min(270, Math.round(useWindowDimensions().height * 0.33)), [trying, setTrying] = useState<ItemId | null>(null);
-  useSky(!a.wide, look);
-  const shown = trying && !home.shown.includes(trying) ? [...home.shown, trying] : home.shown, size = Math.min(300, w * 0.72, ((SKY_H - 56) * 260) / 170), lit = look.phase !== 'day';
-  const banner = (
-    <View onLayout={e => setW(Math.round(e.nativeEvent.layout.width))} style={{ height: SKY_H + 26, overflow: 'hidden', backgroundColor: look.phase === 'night' ? NIGHT.water : look.colors.water }}>
-      <Scene w={w} h={SKY_H} beaver={false} look={look} night={false} quick off={off} still={still} />
-      <View aria-hidden pointerEvents="none" style={{ position: 'absolute', left: (w - size) / 2, top: SKY_H - (size * 170) / 260 + 2 }}><Hut level={home.level} items={shown} lit={lit} snow={look.season === 'winter'} width={size} /></View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingTop: 6, paddingHorizontal: 8 }}>
-        <IconButton name="arrow-left" label={L.back} color={look.ink} onPress={a.close} /><T k="head" color={look.ink} style={{ flex: 1 }}>{L.lodge}</T>
-        <View accessible accessibilityLabel={L.points(home.points)} style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingRight: 12 }}><Icon name="star-four-points" size={20} color={look.ink} /><T k="title" color={look.ink}>{String(home.points)}</T></View>
-      </View>
-    </View>
-  );
-  return (
-    <View style={{ flex: 1 }}>{banner}<Page>
-      <View><T k="title">{L.levels[home.level]}</T><T>{home.toNext ? L.toNext(home.toNext) : L.topLevel}</T></View>
-      <Group title={L.shop} hint={L.tryHint}>
-        {ITEMS.map(i => {
-          const mine = i.id in a.owned, on = !!a.owned[i.id], short = i.price - home.points, test = trying === i.id;
-          const detail = mine ? (on ? L.shownNow : L.hiddenNow) : test ? L.trying : short > 0 ? `${L.points(i.price)}, ${L.missing(short)}` : L.points(i.price);
-          return (
-            <View key={i.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <View style={{ flex: 1, minWidth: 0 }}><Row icon={i.icon} on={test} title={L.items[i.id]} detail={detail} onPress={() => (mine ? a.run(setItem(a.cid, i.id, !on)) : setTrying(test ? null : i.id))} /></View>
-              {mine ? <Link label={on ? L.hide : L.show} onPress={() => a.run(setItem(a.cid, i.id, !on))} /> : short <= 0 ? <Button small label={L.buy} onPress={() => { setTrying(null); a.run(setItem(a.cid, i.id, true)); }} /> : <Icon name="lock-outline" size={20} color={t.muted} />}
-            </View>
-          );
-        })}
-      </Group>
-      <Group title={L.earnTitle}>{(Object.keys(EARN) as (keyof typeof EARN)[]).map(k => <View key={k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 14, paddingVertical: 11 }}><T style={{ flex: 1 }}>{L.earn[k]}</T><T k="strong">{L.times(home.n[k], EARN[k])}</T></View>)}</Group>
-      <T k="small">{L.shopHint}</T>
-    </Page></View>
   );
 }

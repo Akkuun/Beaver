@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Expense, Month } from './calc';
-import type { ItemId, Owned, Project } from './lodge';
+import type { Face, ItemId, Owned, Project } from './lodge';
 import {
   addDoc, arrayUnion, askGoogle, auth, collection, createUserWithEmailAndPassword, db, deleteDoc, deleteUser, doc, EmailAuthProvider, getDoc, getDocs,
   onAuthStateChanged, onSnapshot, query, reauthenticateWithCredential, setDoc, signInWithCredential, updateDoc, updatePassword, where, writeBatch,
@@ -112,6 +112,11 @@ export const saveInProject = (w: Where, id: string, month: string, amount: numbe
 export const removeProject = (w: Where, id: string) => deleteDoc(doc(projects(w), id));
 /** Achète un objet, ou choisit s'il est visible sur la hutte. */
 export const setItem = (cid: string, id: ItemId, shown: boolean) => setDoc(doc(sub(cid, 'hut'), 'main'), { [id]: shown }, { merge: true });
+
+/** L'icône de profil, rangée chez le couple pour que l'autre la voie. */
+export const setFace = (cid: string, uid: string, face: Face) => setDoc(doc(sub(cid, 'hut'), 'main'), { faces: { [uid]: face } }, { merge: true });
+/** Agrandit la hutte jusqu'à cette taille. */
+export const setSize = (cid: string, level: number) => setDoc(doc(sub(cid, 'hut'), 'main'), { level }, { merge: true });
 
 type Account = { uid: string; email: string | null; hasPassword: boolean };
 export function useUser() {

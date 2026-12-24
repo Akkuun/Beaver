@@ -11,16 +11,19 @@ import { restoreCouple, useStore, useUser } from './src/data';
 import { errorText } from './src/i18n';
 import { LangProvider, useL } from './src/lang';
 import { OfflineBar } from './src/network';
+import { FaceOf } from './src/faces';
 import { css } from './src/scene';
 import { Account } from './src/screens/Account';
 import { ExpenseForm, PlanPage, Prepare } from './src/screens/Pages';
 import { ExpensesTab, LaterTab, MineTab } from './src/screens/Tabs';
-import { ForecastPage, LodgePage, ProjectPage } from './src/screens/More';
+import { FacePage, JournalPage, LodgePage } from './src/screens/Lodge';
+import { ForecastPage, ProjectPage } from './src/screens/More';
 import { MonthTab } from './src/screens/Month';
 import { PairUp, SignIn, Waiting } from './src/screens/Welcome';
 import { ModeProvider, useDark } from './src/mode';
 import { DANGER, paletteOf, SkyContext, ThemeContext, useTheme } from './src/theme';
 import { Icon, Logo, Page, T } from './src/ui';
+import { useReminder } from './src/use-reminder';
 import { UpdateBar, UpdateProvider } from './src/update';
 
 const TABS = [['calendar-month', MonthTab], ['receipt-text', ExpensesTab], ['clock-outline', LaterTab], ['piggy-bank', MineTab]] as const;
@@ -31,7 +34,9 @@ function PageView({ page }: { page: PageRef }) {
   if (page.k === 'plan') return <PlanPage key={page.id} id={page.id} />;
   if (page.k === 'project') return <ProjectPage key={page.id ?? 'new'} id={page.id} />;
   if (page.k === 'forecast') return <ForecastPage />;
-  if (page.k === 'lodge') return <LodgePage />;
+  if (page.k === 'lodge') return <LodgePage key={page.cat ?? ''} cat={page.cat} />;
+  if (page.k === 'journal') return <JournalPage />;
+  if (page.k === 'face') return <FacePage />;
   return page.k === 'prepare' ? <Prepare /> : <Account />;
 }
 
@@ -41,7 +46,7 @@ function Arrive({ from, children }: { from: number; children: ReactNode }) {
   return <Animated.View style={[{ flex: 1 }, !still && css({ animationName: { from: { opacity: 0, transform: [{ translateX: from }] }, to: { opacity: 1, transform: [{ translateX: 0 }] } }, animationDuration: '240ms', animationTimingFunction: 'ease-out' })]}>{children}</Animated.View>;
 }
 
-function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled' | 'locked' | 'open' | 'close' | 'wide' | 'run' | 'pending'> }) {
+function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled' | 'locked' | 'open' | 'close' | 'wide' | 'run' | 'pending' | 'reminder'> }) {
   const t = useTheme(), L = useL(), { width, height } = useWindowDimensions(), wide = width >= 840 && width > height;
   const [tab, setTab] = useState(0), [stack, setStack] = useState<PageRef[]>([]), [month, setMonth] = useState(monthOf(new Date())), [error, setError] = useState('');
   const page = stack.at(-1), close = () => setStack(s => s.slice(0, -1));
@@ -52,11 +57,12 @@ function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled
     });
     return () => h.remove();
   }, [page, tab]);
+  const reminder = useReminder(ctx.months);
   const pending = Object.values(ctx.waiting).reduce((x, y) => x + y, 0);
   const settled = (m: string | null) => !!m && !!ctx.months[m]?.settledAt;
   const value: Ctx = {
     ...ctx, month, setMonth: m => { setMonth(m); setStack([]); }, data: monthData(ctx.months, month), settled, locked: (e: Expense) => !e.plan && settled(e.month),
-    open: p => setStack(s => [...s, p]), close, wide, pending, run: p => { setError(''); p.catch((e: Error) => setError(L.saveFailed(errorText(L, e)))); },
+    open: p => setStack(s => [...s, p]), close, wide, pending, reminder, run: p => { setError(''); p.catch((e: Error) => setError(L.saveFailed(errorText(L, e)))); },
   };
   const Tab = TABS[tab][1];
   const inAccount = page?.k === 'account';
@@ -73,7 +79,7 @@ function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled
       {wide ? (
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <View style={{ width: 104, borderRightWidth: 1, borderColor: t.primary + '1f', paddingVertical: 20, gap: 14, alignItems: 'center' }}><Logo size={62} />{items}
-            <Pressable accessibilityRole="button" accessibilityLabel={L.myAccount} onPress={() => setStack([{ k: 'account' }])} style={{ marginTop: 'auto', minHeight: 56, alignItems: 'center', justifyContent: 'center' }}><Icon name="account-circle" color={inAccount ? t.ink : t.muted} /><T k={inAccount ? 'strong' : 'small'} style={{ fontSize: 13 }}>{L.tabAccount}</T></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel={L.myAccount} onPress={() => setStack([{ k: 'account' }])} style={{ marginTop: 'auto', minHeight: 56, alignItems: 'center', justifyContent: 'center' }}><FaceOf uid={ctx.uid} size={34} /><T k={inAccount ? 'strong' : 'small'} style={{ fontSize: 13 }}>{L.tabAccount}</T></Pressable>
           </View>
           <View style={{ flex: 1 }}><Tab /></View>
           <View style={{ flex: 1, borderLeftWidth: 1, borderColor: t.primary + '1f' }}>{page ? <PageView page={page} /> : side}</View>
@@ -90,7 +96,7 @@ export default function App() {
 }
 
 /** Zone de l'heure et de la batterie. */
-function TopStrip({ bg }: { bg: string }) { return <View style={{ height: useSafeAreaInsets().top, backgroundColor: bg }} />; }
+function TopStrip({ bg }: { bg: string }) { return <Animated.View style={[{ height: useSafeAreaInsets().top, backgroundColor: bg }, css({ transitionProperty: 'backgroundColor', transitionDuration: '0.5s' })]} />; }
 
 function Root() {
   const dark = useDark();

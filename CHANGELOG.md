@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Twelve places along the river, one for each month, seen by day, at dusk and at night.
+- Three horizons for each month: the view follows the beaver along the bank, then back home. It stays by the lodge once the month is settled.
+- Projects for two stand on the bank: a sign with the percentage reached, and a pile of logs that grows with your savings. Tap it to open the project.
+- Travel journal: each settled month earns the stamp of its place, and all twelve give a golden statue.
+- Profile pictures: eight animals and six backgrounds, shown next to who paid. Two animals are sold in the shop.
+- Outfits for the swimming beaver, and seasonal decorations sold and shown only in their own months.
+- Points for months settled on time in a row (20 to 100), and for reaching 25, 50 and 75% of a project for two.
+- Month-end reminder on the last day of the month and on the 4th, scheduled on the device. It can be turned off in the account page.
+
+### Changed
+
+- New logo: a beaver in the colours of the app.
+- The lodge no longer grows with settled months. Larger lodges are now bought with points: 600, 1,400, then 2,800.
+- Changing month is one continuous move along the river, and the landscape follows your finger when you swipe.
+
 ## [1.0.0] - 2026-12-24
 
 ### Added
