@@ -7,7 +7,7 @@ import { useTheme } from './theme';
 import { Icon, IconButton, T } from './ui';
 import { isNewer, readRelease, type Release } from './version';
 
-const LATEST = 'https://api.github.com/repos/Akkuun/Beaver/releases/latest', PAUSE = 6 * 3600 * 1000;
+const LATEST = 'https://api.github.com/repos/Akkuun/Beaver/releases/latest';
 type Status = 'idle' | 'checking' | 'latest' | 'check-failed' | 'downloading' | 'install-failed';
 type Update = { release: Release | null; status: Status; percent: number; check: () => void; install: () => void };
 const Ctx = createContext<Update>({ release: null, status: 'idle', percent: 0, check: () => {}, install: () => {} });
@@ -15,7 +15,7 @@ export const useUpdate = () => useContext(Ctx);
 
 export function UpdateProvider({ children }: { children: ReactNode }) {
   const [release, setRelease] = useState<Release | null>(null), [status, setStatus] = useState<Status>('idle'), [percent, setPercent] = useState(0);
-  const last = useRef(0), busy = useRef(false);
+  const busy = useRef(false);
   const check = useCallback(async (quiet = false) => {
     if (!canInstall || busy.current) return;
     busy.current = true;
@@ -24,10 +24,9 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
       const r = await fetch(LATEST, { headers: { Accept: 'application/vnd.github+json' } });
       if (!r.ok && r.status !== 404) throw new Error(`HTTP ${r.status}`); // 404 : aucune version numérotée pour l'instant
       const found = r.ok ? readRelease(await r.json()) : null, next = found && isNewer(found.version, app.expo.version) ? found : null;
-      last.current = Date.now();
-      setRelease(next); setStatus(next ? 'idle' : 'latest');
+      setRelease(next); setStatus(s => (!next ? 'latest' : quiet && s === 'install-failed' ? s : 'idle')); // au retour de l'installateur, garder le message d'échec
       if (!next) await cleanDownloads().catch(() => {});
-    } catch { setStatus(quiet ? 'idle' : 'check-failed'); }
+    } catch { if (!quiet) setStatus('check-failed'); }
     busy.current = false;
   }, []);
   const install = async () => {
@@ -36,9 +35,10 @@ export function UpdateProvider({ children }: { children: ReactNode }) {
     try { await installApk(release.url, setPercent); setStatus('idle'); } catch { setStatus('install-failed'); }
     busy.current = false;
   };
+  // À chaque lancement et à chaque retour dans l'app.
   useEffect(() => {
     check(true);
-    const s = AppState.addEventListener('change', x => { if (x === 'active' && Date.now() - last.current > PAUSE) check(true); });
+    const s = AppState.addEventListener('change', x => { if (x === 'active') check(true); });
     return () => s.remove();
   }, [check]);
   return <Ctx.Provider value={{ release, status, percent, check: () => check(), install }}>{children}</Ctx.Provider>;

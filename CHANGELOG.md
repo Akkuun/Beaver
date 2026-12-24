@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- The update banner now shows up as soon as a new version is out: the app checks each time you open it or come back to it, instead of every 6 hours at most.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added
