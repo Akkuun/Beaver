@@ -1,0 +1,15 @@
+name: Idea / Proposer une idée
+description: Suggest an improvement. / Suggérer une amélioration.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do? / Que voudrais-tu pouvoir faire ?
+      description: This page is public, please leave out personal details. / Cette page est publique, n'y mets rien de personnel.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: How do you picture it? / Comment l'imagines-tu ?

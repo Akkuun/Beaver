@@ -1,0 +1,14 @@
+import { createContext, useContext } from 'react';
+import type { Expense, Month } from './calc';
+import type { Couple, Profile, Store } from './data';
+
+export type PageRef = { k: 'form'; id?: string } | { k: 'plan'; id: string } | { k: 'prepare' } | { k: 'account' };
+export type Ctx = Store & {
+  uid: string; other: string; cid: string; profile: Profile; couple: Couple; email: string;
+  name: (uid: string) => string; month: string; setMonth: (m: string) => void; data?: Month;
+  settled: (m: string | null) => boolean; locked: (e: Expense) => boolean;
+  open: (p: PageRef) => void; close: () => void; wide: boolean; pending: number;
+  run: (p: Promise<unknown>) => void; // écriture en arrière-plan : marche aussi hors ligne, signale les refus
+};
+export const AppContext = createContext<Ctx | null>(null);
+export const useApp = () => useContext(AppContext)!;

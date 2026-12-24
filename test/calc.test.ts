@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { summarize, makePlan, settleNow, replan, parseAmount, nextMonth, debtOf, type Expense, type Month } from '../src/calc.ts';
+import { LANGS } from '../src/i18n.ts';
+
+const f = (id: string, amount: number) => ({ id, label: id, icon: 'home', amount, paidBy: 'L', split: 'prorata' });
+const nov: Month = { salaries: { M: 200000, L: 300000 }, fixed: [f('loyer', 90000), f('edf', 7000), f('net', 3000)] };
+const e = (o: Partial<Expense>): Expense => ({ id: 'x', label: 'X', source: '', icon: '', amount: 0, category: 'loisirs', paidBy: 'L', split: 'half', date: '2026-11-01', month: '2026-11', plan: null, ...o });
+
+test('un mois complet, courses au prorata', () => {
+  const s = summarize('2026-11', nov, [
+    e({ amount: 50000, category: 'courses', split: 'prorata' }),
+    e({ amount: 6000 }), e({ amount: 1500, split: 'M' }), e({ amount: 7500, paidBy: 'M', split: 'L' }),
+  ], 'M', 'L');
+  assert.deepEqual([s.from, s.transfer], ['M', 40000 + 20000 + 3000 + 1500 - 7500]);
+});
+test('courses à 50/50, fixes au prorata', () => {
+  const s = summarize('2026-11', nov, [e({ amount: 50000, category: 'courses' })], 'M', 'L');
+  assert.equal(s.transfer, 40000 + 25000);
+});
+test('les coûts des deux font le total dépensé', () => {
+  const s = summarize('2026-11', nov, [e({ amount: 48901, category: 'courses' }), e({ amount: 6501, paidBy: 'M' })], 'M', 'L');
+  const t = Object.values(s.cost).reduce((x, c) => x + c.common + c.leisure + c.plan, 0);
+  assert.equal(t, 100000 + 48901 + 6501);
+});
+test('le sens du virement s’inverse', () => {
+  const s = summarize('2026-11', undefined, [e({ amount: 1000, paidBy: 'M', split: 'L' })], 'M', 'L');
+  assert.deepEqual([s.from, s.to, s.transfer], ['L', 'M', 1000]);
+});
+test('le calcul liste chaque dépense, et la somme des lignes fait le virement', () => {
+  const s = summarize('2026-11', nov, [e({ label: 'Monoprix', icon: 'cart', amount: 8000, category: 'courses' }), e({ label: 'Concert', amount: 3000, paidBy: 'M', split: 'L' })], 'M', 'L');
+  assert.deepEqual(s.lines.map(l => l.label), ['loyer', 'edf', 'net', 'Monoprix', 'Concert']);
+  assert.deepEqual(s.lines[3], { group: 'shared', label: 'Monoprix', icon: 'cart', total: 8000, amount: 4000, from: 'M' });
+  assert.equal(s.lines.reduce((t, l) => t + (l.from === s.from ? l.amount : -l.amount), 0), s.transfer);
+});
+test('sans date : ne compte dans aucun mois', () => {
+  assert.equal(summarize('2026-11', nov, [e({ amount: 5000, month: null })], 'M', 'L').transfer, summarize('2026-11', nov, [], 'M', 'L').transfer);
+});
+test('25/35/40 puis solde anticipé', () => {
+  const p = makePlan(47000, [25, 35, 40], '2026-11');
+  assert.deepEqual(p, [{ month: '2026-11', amount: 11750 }, { month: '2026-12', amount: 16450 }, { month: '2027-01', amount: 18800 }]);
+  const done = (m: string) => m === '2026-11';
+  assert.deepEqual(settleNow(p, '2026-12', done), [{ month: '2026-11', amount: 11750 }, { month: '2026-12', amount: 35250 }]);
+  const r = replan(p, [50, 50], '2026-12', done);
+  assert.deepEqual(r.map(x => x.amount), [11750, 17625, 17625]);
+  const s = summarize('2026-12', undefined, [e({ amount: 47000, split: 'M', plan: p })], 'M', 'L');
+  assert.equal(s.transfer, 16450); assert.equal(s.lines[0].label, 'X, 2/3');
+});
+test('arrondis : aucune part ne perd de centime', () => {
+  for (const due of [1, 99, 10001, 33333]) assert.equal(makePlan(due, [33, 33, 34], '2026-01').reduce((s, p) => s + p.amount, 0), due);
+  assert.throws(() => makePlan(100, [50, 40], '2026-01'));
+  assert.equal(debtOf({ amount: 101, paidBy: 'L', split: 'half' }, 'M'), 50);
+});
+test('saisie et formats', () => {
+  assert.equal(LANGS.fr.month('2026-12-24'), 'Décembre'); assert.equal(LANGS.en.month('2026-02', true), 'February 2026'); assert.equal(LANGS.fr.date('2026-12-04'), '4 décembre');
+  assert.equal(parseAmount('1 412,50 €'), 141250); assert.equal(parseAmount('19.9'), 1990); assert.equal(parseAmount('12,345'), null); assert.equal(parseAmount(''), null);
+  assert.equal(LANGS.fr.euro(141250), '1\u00a0412,50\u00a0€'); assert.equal(LANGS.en.euro(-141250), '−€1,412.50'); assert.equal(parseAmount('€1,412.50'), 141250); assert.equal(parseAmount('1,412'), null); assert.equal(nextMonth('2026-12'), '2027-01'); assert.equal(nextMonth('2026-01', -1), '2025-12');
+});
+test('les deux langues ont les mêmes clés, sans texte vide', () => {
+  const keys = (o: object, p = ''): string[] => Object.entries(o).flatMap(([k, v]) => { assert.notEqual(v, '', p + k); return typeof v === 'object' ? keys(v, `${p}${k}.`) : [p + k]; }).sort();
+  assert.deepEqual(keys(LANGS.fr), keys(LANGS.en));
+});

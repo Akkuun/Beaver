@@ -1,0 +1,113 @@
+// Tous les montants sont en centimes entiers.
+export type Split = 'prorata' | 'half' | (string & {}); // sinon : uid de la personne concernée
+export type Category = 'courses' | 'maison' | 'loisirs';
+export type Part = { month: string; amount: number };
+export type Fixed = { id: string; label: string; icon: string; amount: number; paidBy: string; split: Split };
+export type Month = { salaries: Record<string, number>; fixed: Fixed[]; settledAt?: number | null };
+export type Expense = {
+  id: string; label: string; source: string; icon: string; amount: number; category: Category;
+  paidBy: string; split: Split; date: string;
+  month: string | null; // null : à régler plus tard, sans date
+  pending?: boolean; // affichage seulement : pas encore envoyée dans le cloud
+  plan: Part[] | null; // remboursement en plusieurs fois, somme = part due
+};
+export const GROUPS = ['fixed', 'shared', 'leisure', 'plan'] as const;
+/** Une dépense du calcul : `amount` est la part due par `from`, `total` le prix payé. */
+export type Line = { group: (typeof GROUPS)[number]; label: string; icon: string; total: number; amount: number; from: string };
+
+export const nextMonth = (m: string, by = 1) => {
+  const [y, mo] = m.split('-').map(Number);
+  const n = y * 12 + mo - 1 + by;
+  return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, '0')}`;
+};
+
+/** Part du salaire de `uid` dans le total. 50/50 si aucun salaire n'est connu. */
+export const ratio = (m: Month | undefined, uid: string, other: string) => {
+  const a = m?.salaries[uid] ?? 0;
+  const t = a + (m?.salaries[other] ?? 0);
+  return t > 0 ? a / t : 0.5;
+};
+
+/** Ce que l'autre doit à celui qui a payé. Le payeur garde l'éventuel centime d'arrondi. */
+export const debtOf = (e: { amount: number; paidBy: string; split: Split }, other: string, m?: Month) => {
+  if (e.split === 'half') return Math.floor(e.amount / 2);
+  if (e.split === 'prorata') return Math.round(e.amount * ratio(m, other, e.paidBy));
+  return e.split === other ? e.amount : 0;
+};
+
+export type Summary = {
+  lines: Line[]; from: string; to: string; transfer: number;
+  cost: Record<string, { common: number; leisure: number; plan: number }>;
+  fixedTotal: number;
+};
+
+export function summarize(month: string, m: Month | undefined, expenses: Expense[], a: string, b: string): Summary {
+  const cost: Summary['cost'] = { [a]: { common: 0, leisure: 0, plan: 0 }, [b]: { common: 0, leisure: 0, plan: 0 } };
+  const lines: Line[] = [];
+  const owe = (group: Line['group'], x: { label: string; icon: string; amount: number }, from: string, amount: number, label = x.label) => {
+    if (amount) lines.push({ group, label, icon: x.icon, total: x.amount, amount, from });
+  };
+  const other = (u: string) => (u === a ? b : a);
+
+  for (const f of m?.fixed ?? []) {
+    const o = other(f.paidBy), d = debtOf(f, o, m);
+    cost[o].common += d; cost[f.paidBy].common += f.amount - d;
+    owe('fixed', f, o, d);
+  }
+  for (const e of expenses) {
+    const o = other(e.paidBy);
+    if (e.plan) {
+      const due = e.plan.reduce((s, p) => s + p.amount, 0);
+      if (e.month === month) cost[e.paidBy][e.category === 'loisirs' ? 'leisure' : 'common'] += e.amount - due;
+      const i = e.plan.findIndex(p => p.month === month);
+      if (i >= 0) {
+        cost[o].plan += e.plan[i].amount;
+        owe('plan', e, o, e.plan[i].amount, `${e.label}, ${i + 1}/${e.plan.length}`);
+      }
+    } else if (e.month === month) {
+      const d = debtOf(e, o, m), k = e.category === 'loisirs' ? 'leisure' : 'common';
+      cost[o][k] += d; cost[e.paidBy][k] += e.amount - d;
+      owe(e.category === 'loisirs' ? 'leisure' : 'shared', e, o, d);
+    }
+  }
+  const net = lines.reduce((s, l) => s + (l.from === a ? l.amount : -l.amount), 0);
+  return {
+    lines, from: net >= 0 ? a : b, to: net >= 0 ? b : a, transfer: Math.abs(net), cost,
+    fixedTotal: (m?.fixed ?? []).reduce((s, f) => s + f.amount, 0),
+  };
+}
+
+/** Découpe `due` selon des pourcentages. La dernière part absorbe l'arrondi. */
+export function makePlan(due: number, percents: number[], start: string): Part[] {
+  if (!percents.length || percents.some(p => !(p > 0)) || percents.reduce((s, p) => s + p, 0) !== 100)
+    throw new Error('bad-percents');
+  let left = due;
+  return percents.map((p, i) => {
+    const amount = i === percents.length - 1 ? left : Math.round((due * p) / 100);
+    left -= amount;
+    return { month: nextMonth(start, i), amount };
+  });
+}
+
+/** Regroupe sur `month` tout ce qui n'a pas encore été viré. */
+export function settleNow(plan: Part[], month: string, settled: (m: string) => boolean): Part[] {
+  const done = plan.filter(p => settled(p.month));
+  const rest = plan.filter(p => !settled(p.month)).reduce((s, p) => s + p.amount, 0);
+  return rest ? [...done.filter(p => p.month !== month), { month, amount: rest }].sort((x, y) => x.month.localeCompare(y.month)) : done;
+}
+
+/** Repart de ce qui reste dû, en gardant les parts déjà virées. */
+export function replan(plan: Part[], percents: number[], start: string, settled: (m: string) => boolean): Part[] {
+  const done = plan.filter(p => settled(p.month));
+  const rest = plan.filter(p => !settled(p.month)).reduce((s, p) => s + p.amount, 0);
+  return [...done, ...makePlan(rest, percents, start)];
+}
+
+export function parseAmount(s: string): number | null {
+  let t = s.replace(/[\s\u00a0\u202f€]/g, '');
+  if (/^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(t)) t = t.replace(/,/g, ''); // 1,412.50 à l'anglaise
+  t = t.replace(',', '.');
+  return /^\d{1,7}(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : null;
+}
+export const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+export const dayOf = (d: Date) => `${monthOf(d)}-${String(d.getDate()).padStart(2, '0')}`;

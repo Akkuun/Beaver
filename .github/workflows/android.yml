@@ -1,0 +1,92 @@
+# Every commit on master: tests, then an APK as a run artifact and in the rolling "latest-build" pre-release.
+# Every vX.Y.Z tag: the same, published as a proper release with its changelog notes.
+name: Android
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type == 'branch' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:rules
+
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+    steps:
+      - name: Check secrets
+        run: |
+          for s in GOOGLE_SERVICES_JSON KEYSTORE_BASE64 KEYSTORE_PASSWORD; do
+            if [ -z "${!s}" ]; then echo "::error::Missing repository secret $s, see README.md"; missing=1; fi
+          done
+          exit "${missing:-0}"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - run: npm ci
+      - name: Generate the Android project
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+          npx expo prebuild --platform android --no-install
+      - name: Build
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+      - name: Sign with the Beaver key
+        run: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/beaver.jks"
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$signer" sign --ks "$RUNNER_TEMP/beaver.jks" --ks-pass env:KEYSTORE_PASSWORD --out beaver.apk android/app/build/outputs/apk/release/app-release.apk
+          rm "$RUNNER_TEMP/beaver.jks"
+          "$signer" verify --print-certs beaver.apk
+      - uses: actions/upload-artifact@v7
+        with: { name: beaver-apk, path: beaver.apk, if-no-files-found: error }
+
+  publish:
+    needs: [test, apk]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: beaver-apk }
+      - name: Publish the tagged version
+        if: github.ref_type == 'tag'
+        run: |
+          awk -v v="${GITHUB_REF_NAME#v}" '/^## \[/ { on = index($0, "[" v "]") > 0; next } on' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" beaver.apk --verify-tag --latest --title "Beaver $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+      - name: Replace the latest build
+        if: github.ref_type == 'branch'
+        run: |
+          gh release delete latest-build --cleanup-tag --yes || true
+          gh release create latest-build beaver.apk --prerelease --target "$GITHUB_SHA" --title "Latest build from master" --notes "Automatic build of $GITHUB_SHA. For everyday use, prefer a numbered version."

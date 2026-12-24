@@ -1,0 +1,47 @@
+name: Bug report / Signaler un bug
+description: Something does not work as expected. / Quelque chose ne marche pas.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is **public**: please hide names, emails and amounts, in screenshots too.
+        Cette page est **publique** : masque les noms, e-mails et montants, y compris sur les captures.
+        English or French, both are fine. / En français ou en anglais.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Que s'est-il passé ?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it? / Comment le reproduire ?
+      placeholder: |
+        1. Open "To settle"
+        2. Tap...
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect? / Qu'attendais-tu ?
+  - type: input
+    id: version
+    attributes:
+      label: App version / Version de l'app
+      description: At the bottom of "My account". / En bas de « Mon compte ».
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version / Appareil et version d'Android
+      placeholder: Pixel 9, Android 16
+  - type: checkboxes
+    id: context
+    attributes:
+      label: Context / Contexte
+      options:
+        - label: I was offline / J'étais hors connexion
+        - label: On a tablet / Sur tablette

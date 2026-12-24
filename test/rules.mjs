@@ -1,0 +1,22 @@
+import {test,before,after} from 'node:test';import fs from 'node:fs';
+import {initializeTestEnvironment as init,assertFails as no,assertSucceeds as ok} from '@firebase/rules-unit-testing';
+import {doc,getDoc,setDoc,updateDoc,deleteDoc,writeBatch,arrayUnion,getDocs,collection} from 'firebase/firestore';
+let env,A,B,C;const code='ABCD2345';
+before(async()=>{env=await init({projectId:'demo-rules',firestore:{host:'127.0.0.1',port:8080,rules:fs.readFileSync(new URL('../firestore.rules',import.meta.url),'utf8')}});await env.clearFirestore();[A,B,C]=['a','b','c'].map(u=>env.authenticatedContext(u).firestore())});
+after(()=>env.cleanup());
+const join=(d,u,c)=>updateDoc(doc(d,'couples/x'),{members:arrayUnion(u),['names.'+u]:u,joinCode:c});
+test('rules',async()=>{
+ let b=writeBatch(A);b.set(doc(A,'couples/x'),{members:['a'],names:{a:'A'},inviteCode:code});b.set(doc(A,'invites/'+code),{coupleId:'x'});b.set(doc(A,'users/a'),{coupleId:'x'},{merge:true});await ok(b.commit());
+ await no(getDoc(doc(C,'couples/x')));await no(getDocs(collection(C,'invites')));
+ await no(join(C,'c','WRONG234'));await no(setDoc(doc(C,'invites/HACK2345'),{coupleId:'x'}));await no(deleteDoc(doc(C,'invites/'+code)));
+ await no(setDoc(doc(C,'couples/y'),{members:['a','c'],names:{c:'C'}}));
+ await no(updateDoc(doc(C,'couples/x'),{members:['c']}));
+ await ok(getDoc(doc(B,'invites/'+code)));await ok(join(B,'b',code));
+ await no(join(C,'c',code));await ok(deleteDoc(doc(B,'invites/'+code)));
+ await ok(setDoc(doc(A,'couples/x/expenses/1'),{amount:1}));await ok(getDoc(doc(B,'couples/x/expenses/1')));await no(getDoc(doc(C,'couples/x/expenses/1')));await no(setDoc(doc(C,'couples/x/months/2026-12'),{}));
+ await no(setDoc(doc(A,'couples/x/other/1'),{}));
+ await ok(setDoc(doc(A,'users/a/vault/2026-12'),{amount:1}));await no(getDoc(doc(B,'users/a/vault/2026-12')));await no(getDoc(doc(B,'users/a')));
+ await ok(updateDoc(doc(B,'couples/x'),{'names.b':'Bea'}));await no(updateDoc(doc(B,'couples/x'),{'names.a':'Pirate'}));await no(updateDoc(doc(B,'couples/x'),{'names.b':''}));await no(updateDoc(doc(B,'couples/x'),{members:['b']}));await no(updateDoc(doc(C,'couples/x'),{'names.c':'C'}));
+ const bug={uid:'a',text:'Oups',version:'1',device:'x',at:1};await ok(setDoc(doc(A,'bugs/1'),bug));await no(setDoc(doc(B,'bugs/2'),bug));await no(getDoc(doc(A,'bugs/1')));await no(setDoc(doc(A,'bugs/3'),{...bug,text:'x'.repeat(2001)}));
+ await no(getDoc(doc(env.unauthenticatedContext().firestore(),'couples/x')));
+});
