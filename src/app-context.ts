@@ -12,4 +12,6 @@ export type Ctx = Store & {
   run: (p: Promise<unknown>) => void; // écriture en arrière-plan : marche aussi hors ligne, signale les refus
 };
 export const AppContext = createContext<Ctx | null>(null);
+/** Faux dans un onglet gardé en mémoire mais caché : rien n'y bouge. */
+export const LiveContext = createContext(true);
 export const useApp = () => useContext(AppContext)!;

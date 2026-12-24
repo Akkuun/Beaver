@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Month } from './calc';
 import { useL } from './lang';
 import { allowed, schedule } from './notify';
@@ -23,5 +23,6 @@ export function useReminder(months: Record<string, Month>) {
   }, [on, months, L]);
   // Déconnexion : plus aucun rappel de ce couple sur cet appareil.
   useEffect(() => () => { schedule('', []).catch(() => {}); }, []);
-  return { on: on ?? true, blocked, set: (v: boolean) => { setOn(v); AsyncStorage.setItem(KEY, v ? 'on' : 'off').catch(() => {}); } };
+  // Même objet tant que rien ne change : sinon toutes les pages se redessineraient.
+  return useMemo(() => ({ on: on ?? true, blocked, set: (v: boolean) => { setOn(v); AsyncStorage.setItem(KEY, v ? 'on' : 'off').catch(() => {}); } }), [on, blocked]);
 }

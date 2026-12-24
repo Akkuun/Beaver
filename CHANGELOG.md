@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 
 - Fewer dropped frames while the beaver swims along the river and when you switch months. Animations now skip the layout engine, and hidden scenery stays still.
+- Switching tabs and going back are quicker: pages you have opened stay ready instead of being rebuilt each time.
 
 ### Changed
 

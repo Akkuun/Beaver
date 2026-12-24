@@ -1,8 +1,8 @@
 import { memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import Animated, { Easing, type SharedValue, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, type SharedValue, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Rect, Stop, SvgXml } from 'react-native-svg';
-import { AppContext } from './app-context';
+import { AppContext, LiveContext } from './app-context';
 import { Castor, Hut, HUT_W } from './hut';
 import { useL } from './lang';
 import { type ItemId, ITEMS, lodge, monthsOf, type Project, reachedPart } from './lodge';
@@ -16,7 +16,11 @@ export { NIGHT };
 export const SCENE_H = 240, HUT_X = 128;
 /** Styles d'animation de Reanimated, que les types de React Native ne connaissent pas. */
 export const css = (s: object) => s as ViewStyle;
-const loop = (from: object, to: object, seconds: number, delay = 0, alternate = true) => css({ animationName: { from, to }, animationDuration: `${seconds}s`, animationDelay: `${delay}s`, animationIterationCount: 'infinite', animationDirection: alternate ? 'alternate' : 'normal', animationTimingFunction: alternate ? 'ease-in-out' : 'linear' });
+const cycle = (from: object, to: object, seconds: number, delay = 0, alternate = true) => css({ animationName: { from, to }, animationDuration: `${seconds}s`, animationDelay: `${delay}s`, animationIterationCount: 'infinite', animationDirection: alternate ? 'alternate' : 'normal', animationTimingFunction: alternate ? 'ease-in-out' : 'linear' });
+
+/** Boucle sans fin, en pause tant que l'onglet est caché. */
+const paused: typeof cycle = (...a) => ({ ...cycle(...a), ...css({ animationPlayState: 'paused' }) });
+const useLoop = () => (useContext(LiveContext) ? cycle : paused);
 
 /** L'heure, relue toutes les cinq minutes et au retour dans l'app. */
 export function useNow() {
@@ -54,9 +58,9 @@ const wayAt = (p: number) => { 'worklet'; const u = p < 0.46 ? p / 0.46 : p < 0.
 /** 1 : le castor regarde à droite. -1 : à gauche. Entre les deux, il se retourne. */
 const sideAt = (p: number) => { 'worklet'; return p < 0.46 ? 1 : p < 0.5 ? Math.cos((Math.PI * (p - 0.46)) / 0.04) : p < 0.96 ? -1 : -Math.cos((Math.PI * (p - 0.96)) / 0.04); };
 export type Travel = { pos: SharedValue<number>; way: SharedValue<number>; side: SharedValue<number>; long: boolean; base: number; rest: number; from: number; until: number; stride: (w: number, k?: number) => number; to: (index: number, force?: boolean) => void };
-/** `roam` : la vue suit le castor le long des horizons du mois. Faux, elle rentre à la hutte. Absent : décor simple, sans promenade. */
-export function useTravel(month: string, roam?: boolean): Travel {
-  const long = roam !== undefined, trip = long ? LONG : TRIP;
+/** `walks` : la vue suit le castor le long des horizons du mois. Faux, elle rentre à la hutte. Absent : décor simple, sans promenade. */
+export function useTravel(month: string, walks?: boolean): Travel {
+  const live = useContext(LiveContext), roam = walks && live, long = walks !== undefined, trip = long ? LONG : TRIP;
   const at = monthIndex(month), still = useReducedMotion(), [base] = useState(at), pos = useSharedValue(0), goal = useRef(at), [rest, setRest] = useState(at);
   const clock = useSharedValue(0), gain = useSharedValue(0), turn = useSharedValue(0), free = useRef(false), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const way = useDerivedValue(() => wayAt(clock.value % 1) * gain.value), side = useDerivedValue(() => sideAt(clock.value % 1) * (1 - Math.abs(turn.value)) + turn.value);
@@ -82,10 +86,11 @@ export function useTravel(month: string, roam?: boolean): Travel {
   useEffect(() => { to(at); const h = setTimeout(() => setRest(at), trip + 60); return () => clearTimeout(h); }, [at]);
   useEffect(() => {
     if (!long || still) return;
-    if (roam) leave(1600); else { clearTimeout(timer.current); turn.value = withTiming(way.value > 0.02 ? -1 : 0, { duration: 200 }); gain.value = withTiming(0, { duration: 850, easing: Easing.inOut(Easing.cubic) }); }
+    if (roam) leave(1600); else { clearTimeout(timer.current); turn.value = withTiming(way.value > 0.02 ? -1 : 0, { duration: 200 }); gain.value = withTiming(0, { duration: 850, easing: Easing.inOut(Easing.cubic) }, done => { if (done) cancelAnimation(clock); }); }
     return () => clearTimeout(timer.current);
   }, [roam, still]);
-  return { pos, way, side, long, base, rest, from: Math.max(at - 4, Math.min(rest - 1, at)), until: Math.min(at + 4, Math.max(rest + 1, at)), stride: (w, k = 1) => w + GAP + (long ? (HORIZONS - 1) * HORIZON * k : 0), to };
+  const near = long ? 1 : 0; // un simple bandeau ne prépare pas les mois voisins
+  return { pos, way, side, long, base, rest, from: Math.max(at - 4, Math.min(rest - near, at)), until: Math.min(at + 4, Math.max(rest + near, at)), stride: (w, k = 1) => w + GAP + (long ? (HORIZONS - 1) * HORIZON * k : 0), to };
 }
 /** Calque d'une étape par mois, large de `by`, qui glisse de `walk` pendant la promenade : plus ils sont petits, plus il paraît loin. */
 /** `live` : faux quand le calque est invisible, il ne suit alors pas la promenade. */
@@ -131,6 +136,7 @@ function Land({ parts, look, dark, w, k, travel, sky, bare, still, live = true }
   );
 }
 function Cloud({ top, size, h, w, s, d, still, faint }: { top: number; size: number; h: number; w: number; s: number; d: number; still: boolean; faint: boolean }) {
+  const loop = useLoop();
   return <Animated.View style={[{ position: 'absolute', top, left: 0, width: size, height: h, borderRadius: 13, backgroundColor: '#fff', opacity: faint ? 0.07 : 0.36 }, still ? { transform: [{ translateX: top }] } : loop({ transform: [{ translateX: -230 }] }, { transform: [{ translateX: w + 60 }] }, (s * w) / 390, d, false)]} />;
 }
 const SUNK = 12; // hauteur du castor cachée sous l'eau
@@ -141,6 +147,7 @@ const Moon = () => <Svg width={44} height={44} viewBox="232 144 44 44"><Path fil
 const Sun = ({ w, k, at, phase }: { w: number; k: number; at: number; phase: Phase }) => <View style={{ position: 'absolute', left: w * (0.58 + at * 0.27), top: k * (66 + 100 * (2 * at - 1) ** 2), width: 46 * k, height: 46 * k, borderRadius: 23, backgroundColor: phase === 'day' ? '#fff6da' : phase === 'dusk' ? '#ffdf9e' : '#fff0cf' }} />;
 /** Neige, pétales, feuilles ou lucioles selon la saison. */
 const Drift = memo(function Drift({ w, season, dark }: { w: number; season: Season; dark: boolean }) {
+  const loop = useLoop();
   if (season === 'summer') return dark ? <>{[[0.5, 196, 0], [0.58, 212, 1.1], [0.66, 188, 0.5], [0.74, 206, 1.7], [0.44, 215, 0.8]].map(([x, y, d]) => <Animated.View key={x} style={[{ position: 'absolute', left: x * w, top: y, width: 5, height: 5, borderRadius: 3, backgroundColor: '#ffe88a' }, loop({ opacity: 0.1, transform: [{ translateY: 5 }] }, { opacity: 1, transform: [{ translateY: -7 }] }, 1.9, -d)]} />)}</> : null;
   const n = season === 'winter' ? 14 : 7, color = season === 'winter' ? ['#ffffff'] : season === 'spring' ? ['#ffc2d4', '#ffffff'] : ['#d9792b', '#b8502a', '#e8a53a'];
   return <>{Array.from({ length: n }, (_, i) => {
@@ -181,22 +188,25 @@ export function GoalButtons({ goals, travel, w, month, onPress }: { goals: Proje
 export function Scene({ w, h = SCENE_H, beaver = true, goals = [], hut, worn, bare, look, night, quick, travel, still }: { goals?: Project[]; worn?: ItemId[]; bare?: boolean; w: number; h?: number; beaver?: boolean; hut?: { level: number; shown: ItemId[]; settled: (month: string) => boolean }; look: Look; night: boolean; quick: boolean; travel: Travel; still: boolean }) {
   const ease = (property: string | string[], s: number, delay = 0) => (still ? {} : css({ transitionProperty: property, transitionDuration: `${quick ? 0.5 : s}s`, transitionDelay: `${night && !quick ? delay : 0}s`, transitionTimingFunction: 'ease-out' }));
   const fill = StyleSheet.absoluteFill, k = h / SCENE_H, { colors, phase, season, month } = look, dark = phase === 'night';
-  const L = useL();
+  const L = useL(), loop = useLoop();
   // Les horizons de nuit ne se chargent qu'une fois la nuit tombée, jamais pendant un mouvement.
   const [deep, setDeep] = useState(false);
   useEffect(() => { const t = setTimeout(() => setDeep(night), LONG + 300); return () => clearTimeout(t); }, [night]);
-  const { way, side, long } = travel, guide = useAnimatedStyle(() => ({ transform: [{ translateX: w * (0.38 + 0.14 * way.value) }, { scaleX: side.value }] }));
+  // Un bandeau ne garde le décor de nuit que s'il sert ; la page du mois l'a toujours prêt, pour le fondu.
+  const [dusk, setDusk] = useState(night);
+  useEffect(() => { const t = setTimeout(() => setDusk(night), night ? 0 : 700); return () => clearTimeout(t); }, [night]);
+  const { way, side, long } = travel, dim = night && (long || dusk), guide = useAnimatedStyle(() => ({ transform: [{ translateX: w * (0.38 + 0.14 * way.value) }, { scaleX: side.value }] }));
   const swim = long && !still ? guide : still ? { left: w * 0.36 } : css({ animationName: { '0%': { transform: [{ translateX: -110 }] }, '70%': { transform: [{ translateX: w + 20 }] }, '100%': { transform: [{ translateX: w + 20 }] } }, animationDuration: `${(24 * w) / 390}s`, animationDelay: '-6s', animationIterationCount: 'infinite', animationTimingFunction: 'linear' });
   return (
     <View aria-hidden importantForAccessibility="no-hide-descendants" pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: h + 26 }}>
       <View style={{ height: h, overflow: 'hidden' }}>
         <Land parts look={look} w={w} k={k} travel={travel} still={still || night} bare={bare} sky={dark ? <View style={{ position: 'absolute', left: w * 0.8, top: 64 * k }}><Moon /></View> : <Sun w={w} k={k} at={look.sun} phase={phase} />} />
-        <Animated.View style={[fill, { opacity: night ? 1 : 0 }, ease('opacity', 1.4)]}>
+        {(long || dusk) && <Animated.View style={[fill, { opacity: dim ? 1 : 0 }, ease('opacity', 1.4)]}>
           <Land live={night} parts={deep} look={look} dark w={w} k={k} travel={travel} still={still || !night} bare={bare} sky={<>
             <Animated.View style={[fill, night && !still && loop({ opacity: 0.35 }, { opacity: 1 }, 2.6)]}><Stars w={w} /></Animated.View>
             <Animated.View style={[{ position: 'absolute', left: w * 0.6, top: 144 * k, transform: [{ translateY: night ? 0 : 70 }] }, ease('transform', 1.8, 0.2)]}><Moon /></Animated.View>
           </>} />
-        </Animated.View>
+        </Animated.View>}
         {hut && <Bank travel={travel} by={travel.stride(w, k)} walk={travel.stride(w, k) - w - GAP}>{m => {
           const calm = m === month ? night : hut.settled(m);
           return <Animated.View style={[{ position: 'absolute', left: HUT_X - (HUT_W * 116) / 260, bottom: -2, transformOrigin: '44.6% 100%', transform: [{ scale: calm ? 0.86 : 0.6 }] }, m === month && ease('transform', 0.6, 0.35)]}><Hut level={hut.level} items={hut.shown.filter(i => { const only = ITEMS.find(x => x.id === i); return !only || !('months' in only) || monthsOf(only)!.includes(monthNumber(m)); })} lit={calm || dark || phase === 'dusk'} snow={seasonOf(m) === 'winter'} /></Animated.View>;
@@ -221,7 +231,7 @@ const OAK = ['#c17c40', '#9a5b2a', '#f0c890', '#fff'], BIRCH = ['#f1ede2', '#cfc
 /** `enter` : arrive par la gauche. `fall` : tombe à l'eau. `fly` : part vers la hutte, `rise` pixels plus haut. */
 export type LogMove = { k: 'enter'; i: number } | { k: 'fall' } | { k: 'fly'; i: number; rise: number } | null;
 export function Log({ width, birch, icon, move, still }: { width: number; birch: boolean; icon: string; move: LogMove; still: boolean }) {
-  const w = Math.round(width), h = LOG_H, r = h / 2, rx = 11, [bark, dark, wood, ink] = birch ? BIRCH : OAK;
+  const loop = useLoop(), w = Math.round(width), h = LOG_H, r = h / 2, rx = 11, [bark, dark, wood, ink] = birch ? BIRCH : OAK;
   const once = (animationName: object, animationDuration: string, animationDelay: string, animationTimingFunction = 'ease-in-out') => css({ animationName, animationDuration, animationDelay, animationTimingFunction, animationFillMode: 'both' });
   const none = [{ translateX: 0 }, { translateY: 0 }, { rotate: '0deg' }, { scale: 1 }];
   const at = (x: number, y: number, deg: number, scale = 1) => [{ translateX: x }, { translateY: y }, { rotate: `${deg}deg` }, { scale }];
