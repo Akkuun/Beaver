@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-24
+
 ### Added
 
 - Accounts with Google or with email and password, and a code to link two people as a couple.
