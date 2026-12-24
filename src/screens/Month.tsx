@@ -8,6 +8,7 @@ import { FaceOf } from '../faces';
 import { useL } from '../lang';
 import { monthNumber } from '../places';
 import { onBank } from '../lodge';
+import { HoldContext, useHold } from '../hold';
 import { css, GoalButtons, Log, type LogMove, monthIndex, NIGHT, Scene, SCENE_H, Stamp, useLodge, useLook, useSky, useTravel } from '../scene';
 import { Action, Icon, IconButton, T } from '../ui';
 import { MonthHead } from './Tabs';
@@ -98,6 +99,7 @@ export function MonthTab() {
     });
   }, [still]);
   const slide = useAnimatedStyle(() => ({ opacity: fade.value, transform: [{ translateX: shift.value }] }));
+  const { hold, scroll } = useHold(Infinity, travel.pause);
   const goals = useMemo(() => onBank(a.ours), [a.ours]);
   const look = useLook(night, month), { ink } = look;
   useSky(!a.wide, look);
@@ -108,7 +110,7 @@ export function MonthTab() {
   const add = <Action label={L.expense} a11y={L.addExpense} icon="plus" full={!!data} onPress={() => a.open({ k: 'form' })} />;
   return (
     <Animated.View {...pan.panHandlers} onLayout={e => setW(Math.round(e.nativeEvent.layout.width))} style={[{ flex: 1, overflow: 'hidden', backgroundColor: night ? NIGHT.water : look.colors.water }, !still && css({ transitionProperty: 'backgroundColor', transitionDuration: view.quick ? '0.5s' : '1.4s' })]}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}>
+      <HoldContext.Provider value={hold}><ScrollView {...scroll} style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}>
         <Scene w={w} goals={goals} worn={home.worn} hut={{ ...home, settled: m => a.settled(m) }} look={look} night={night} quick={view.quick} travel={travel} still={still} />
         <Pressable accessibilityRole="button" accessibilityLabel={L.lodge} onPress={() => a.open({ k: 'lodge' })} style={{ position: 'absolute', left: 48, top: SCENE_H - 92, width: 160, height: 92, zIndex: 1 }} />
         <GoalButtons goals={goals} travel={travel} w={w} month={month} onPress={id => a.open({ k: 'project', id })} />
@@ -132,7 +134,7 @@ export function MonthTab() {
             {!settled && <IconButton name="pencil-outline" label={L.editFixed} color="#fff" onPress={() => a.open({ k: 'prepare' })} />}
           </View>}
         </Animated.View>
-      </ScrollView>
+      </ScrollView></HoldContext.Provider>
       <View pointerEvents={leaving ? 'none' : 'auto'} style={{ ...box, flexDirection: 'row', gap: 10, paddingTop: 8, paddingBottom: 14 }}>
         {night ? <Action label={L.reopen} icon="lock-open-variant-outline" onPress={() => mark(null)} /> : data ? <>{add}<Action label={L.doneShort} a11y={L.markDone} icon="check" onPress={() => mark(Date.now())} /></> : <><Action label={L.prepareButton} full onPress={() => a.open({ k: 'prepare' })} />{add}</>}
       </View>

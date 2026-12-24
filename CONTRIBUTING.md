@@ -21,6 +21,7 @@ Sign in as `alex@demo.fr` or `camille@demo.fr`, password `beaver`. Data resets o
 | `npm test` | Money calculations and translations |
 | `npm run test:rules` | Firestore security rules (Java) |
 | `npm run typecheck` | TypeScript |
+| `npm run scenery` | Rebuilds the scenery images after a change in `src/places.ts` |
 
 - `src/calc.ts`: all the money logic, in whole cents.
 - `src/i18n.ts`: every text. English is the reference; TypeScript fails if a French key is missing.

@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, TextInput, type TextInputProps, type TextS
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 import type { IconName } from './icons';
 import { BeaverHead } from './beaver-head';
+import { HoldContext, useHold } from './hold';
 import { useL } from './lang';
 import { FONT, useTheme } from './theme';
 
@@ -158,10 +159,10 @@ export function Head({ title, right, onBack }: { title: string; right?: ReactNod
 }
 /** `banner` est le paysage en pleine largeur, `footer` reste visible en bas ; `fab` est le bouton flottant d'ajout. */
 export function Page({ children, narrow, footer, fab, banner }: { children: ReactNode; banner?: ReactNode; narrow?: boolean; footer?: ReactNode; fab?: { label: string; onPress: () => void } }) {
-  const t = useTheme(), box = { width: '100%', maxWidth: narrow ? 440 : 620, alignSelf: 'center' } as const;
+  const t = useTheme(), { hold, scroll } = useHold(170), box = { width: '100%', maxWidth: narrow ? 440 : 620, alignSelf: 'center' } as const;
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" >{banner}<View style={{ ...box, padding: 20, paddingTop: banner ? 20 : 12, paddingBottom: fab ? 96 : 32, gap: 20 }}>{children}</View></ScrollView>
+      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" {...scroll}><HoldContext.Provider value={hold}>{banner}</HoldContext.Provider><View style={{ ...box, padding: 20, paddingTop: banner ? 20 : 12, paddingBottom: fab ? 96 : 32, gap: 20 }}>{children}</View></ScrollView>
       {footer && <View style={{ borderTopWidth: 1, borderColor: t.primary + '1f', backgroundColor: t.bg }}><View style={{ ...box, paddingHorizontal: 20, paddingVertical: 12, gap: 8 }}>{footer}</View></View>}
       {fab && <Pressable accessibilityRole="button" onPress={fab.onPress} style={({ pressed }) => ({ position: 'absolute', right: 16, bottom: 16, minHeight: 56, borderRadius: 18, paddingLeft: 16, paddingRight: 20, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.primary, boxShadow: '0 3px 10px rgba(0,0,0,0.22)', opacity: pressed ? 0.85 : 1 })}>
         <Icon name="plus" color={t.on} /><T k="strong" color={t.on}>{fab.label}</T>

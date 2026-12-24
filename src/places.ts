@@ -95,3 +95,6 @@ export function place(n: number, shade: Shade, part = 0) {
   return one;
 }
 export const monthNumber = (month: string) => Number(month.slice(5, 7));
+/** Le dessin d'un tampon : en couleur, ou presque effacé s'il n'est pas encore gagné. */
+export const STAMP_BOX = '212 -166 206 206';
+export const stampArt = (n: number, on: boolean) => { const p = place(n, on ? 'day' : 'paper'); return `<rect x="212" y="-166" width="206" height="206" fill="${p.sky}"/><path fill="${p.hill}" d="M200 0v-50Q260 -90 320 -60T430 -70V0z"/>${p.mid}${p.near}<rect x="200" y="0" width="240" height="60" fill="${on ? '#17606a' : '#c9ccca'}"/>`; };

@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- Lighter river, same look: the scenery and the stamps are now ready-made images instead of hundreds of shapes drawn on the phone.
+- The river pauses while you scroll a page, then carries on from the same spot.
+
 ## [1.2.0] - 2026-12-24
 
 ### Added
