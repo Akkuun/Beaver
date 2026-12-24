@@ -17,5 +17,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Account page: language, colours, name, password, bug reports and account deletion.
 - Bug reports from the app or as GitHub issues.
 - English by default, with French available.
+- Invitations with the couple code and a link to install the app.
 - Updates offered inside the app, with what is new in each version.
 - Phone and tablet layouts, and four colour palettes.

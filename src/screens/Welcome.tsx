@@ -5,7 +5,8 @@ import { auth, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } fro
 import { errorText, LANG_NAMES } from '../i18n';
 import { useL, useLang } from '../lang';
 import { useOnline } from '../online';
-import { Button, Card, Danger, Field, Flag, GoogleLogo, Link, Logo, Or, Page, Segment, T } from '../ui';
+import { ON_ACCENT, useTheme } from '../theme';
+import { Button, Card, Danger, Field, Flag, GoogleLogo, Icon, Link, Logo, Or, Page, Segment, T } from '../ui';
 
 export function useAction() {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), online = useOnline(), L = useL();
@@ -68,14 +69,22 @@ export function PairUp({ uid, name }: { uid: string; name?: string }) {
   );
 }
 
+const SITE = 'https://akkuun.github.io/Beaver/';
 export function Waiting({ code }: { code: string }) {
-  const L = useL();
+  const L = useL(), t = useTheme();
   return (
     <Page narrow>
       <LangToggle />
-      <Brand />
-      <Card><T k="head">{L.waitTitle}</T><T>{L.waitHint}</T><T k="big" style={{ textAlign: 'center', letterSpacing: 3, fontSize: 36 }}>{code}</T></Card>
-      <Button kind="accent" label={L.sendCode} onPress={() => { Share.share({ message: L.shareCode(code) }).catch(() => {}); }} />
+      <View style={{ backgroundColor: t.primary, borderRadius: 26, paddingHorizontal: 20, paddingVertical: 28, alignItems: 'center', gap: 6 }}>
+        <Logo size={84} color={t.accent} />
+        <T k="title" color="#fff" style={{ textAlign: 'center', marginTop: 8 }}>{L.waitTitle}</T>
+        <T color="#fff" style={{ textAlign: 'center' }}>{L.waitHint}</T>
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: '#fff', borderRadius: 18, paddingVertical: 14, marginTop: 12 }}>
+          <T k="small">{L.yourCode}</T>
+          <T k="big" style={{ letterSpacing: 4, fontSize: 36, textAlign: 'center' }}>{code}</T>
+        </View>
+      </View>
+      <Button kind="accent" icon={<Icon name="share-variant" size={20} color={ON_ACCENT} />} label={L.sendCode} onPress={() => { Share.share({ message: L.shareCode(code, `${SITE}#${code}`) }).catch(() => {}); }} />
       <View style={{ alignItems: 'center' }}><Link label={L.signOut} onPress={() => signOut(auth)} /></View>
     </Page>
   );

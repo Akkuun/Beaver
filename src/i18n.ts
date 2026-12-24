@@ -19,7 +19,7 @@ const en = {
   needName: 'Enter your first name.', needLogin: 'Enter your email and password.', needEmail: 'Enter your email first.',
   firstQ: 'Are you the first one here?', firstHint: 'Create the couple, then send the code to your partner.', createCouple: 'Create our couple',
   codeQ: 'Got a code?', codeField: '8-character code', join: 'Join', signOut: 'Sign out',
-  waitTitle: 'Your other half is missing', waitHint: 'Once they have an account, this code will link you both:', sendCode: 'Send the code', shareCode: (c: string) => `Join me on Beaver with the code ${c}`,
+  waitTitle: 'Your other half is missing', waitHint: 'Once they have an account, this code will link you both:', sendCode: 'Send the code', shareCode: (c: string, link: string) => `Join me on Beaver, so we can track our expenses together 🦫\n\nYour code: ${c}\n\nInstall the app here:\n${link}`, yourCode: 'Your couple code',
   errors: {
     'auth/invalid-credential': 'Wrong email or password.', 'auth/wrong-password': 'Wrong password.', 'auth/user-not-found': 'Wrong email or password.', 'auth/email-already-in-use': 'An account already uses this email.',
     'auth/weak-password': 'The password needs at least 6 characters.', 'auth/invalid-email': 'This email is not valid.', 'auth/network-request-failed': 'No internet connection.', 'auth/too-many-requests': 'Too many attempts. Try again in a few minutes.',
@@ -73,7 +73,7 @@ const fr: Dict = {
   needName: 'Indique ton prénom.', needLogin: 'Indique ton e-mail et ton mot de passe.', needEmail: 'Indique d’abord ton e-mail.',
   firstQ: 'Tu es la première personne ?', firstHint: 'Crée le couple, puis envoie le code à l’autre.', createCouple: 'Créer notre couple',
   codeQ: 'Tu as reçu un code ?', codeField: 'Code à 8 caractères', join: 'Rejoindre', signOut: 'Se déconnecter',
-  waitTitle: 'Il ne manque plus que l’autre moitié', waitHint: 'Une fois son compte créé, ce code reliera vos deux comptes :', sendCode: 'Envoyer le code', shareCode: c => `Rejoins-moi sur Beaver avec le code ${c}`,
+  waitTitle: 'Il ne manque plus que l’autre moitié', waitHint: 'Une fois son compte créé, ce code reliera vos deux comptes :', sendCode: 'Envoyer le code', shareCode: (c, link) => `Rejoins-moi sur Beaver pour suivre nos dépenses à deux 🦫\n\nTon code : ${c}\n\nInstalle l’app ici :\n${link}`, yourCode: 'Le code de votre couple',
   errors: {
     'auth/invalid-credential': 'E-mail ou mot de passe incorrect.', 'auth/wrong-password': 'Mot de passe incorrect.', 'auth/user-not-found': 'E-mail ou mot de passe incorrect.', 'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail.',
     'auth/weak-password': 'Le mot de passe doit faire au moins 6 caractères.', 'auth/invalid-email': 'Cet e-mail n’est pas valide.', 'auth/network-request-failed': 'Pas de connexion internet.', 'auth/too-many-requests': 'Trop d’essais. Réessaie dans quelques minutes.',

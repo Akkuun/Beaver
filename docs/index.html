@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beaver, expenses for two</title>
+<meta name="description" content="Note what you each pay. Beaver gives you one amount to transfer every month.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Beaver">
+<meta property="og:title" content="Join me on Beaver">
+<meta property="og:description" content="Expenses for two, settled every month.">
+<meta property="og:url" content="https://akkuun.github.io/Beaver/">
+<meta property="og:image" content="https://akkuun.github.io/Beaver/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Beaver logo with the words Join me on Beaver">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1d4a2c">
+<style>
+@font-face{font-family:Gabarito;src:url(fonts/gabarito.ttf);font-weight:700;font-display:swap}@font-face{font-family:Figtree;src:url(fonts/figtree.ttf);font-weight:400;font-display:swap}@font-face{font-family:Figtree;src:url(fonts/figtree-600.ttf);font-weight:600;font-display:swap}
+*{box-sizing:border-box;margin:0}
+body{font:400 17px/1.5 Figtree,system-ui,sans-serif;color:#1d4a2c;background:#fff}
+header{background:#1d4a2c;color:#fff;padding:40px 20px 96px;text-align:center}
+.logo{width:92px;color:#f2c14e}
+h1{font:700 clamp(32px,8vw,46px)/1.1 Gabarito,system-ui,sans-serif;margin:14px 0 8px;text-wrap:balance}
+main{max-width:480px;margin:-64px auto 0;padding:0 16px 48px;display:grid;gap:24px}
+.card{background:#fff;border-radius:26px;padding:24px 20px;box-shadow:0 6px 28px rgba(29,74,44,.16);display:grid;gap:14px;text-align:center}
+.code{display:grid;gap:4px;background:#edf3e6;border-radius:18px;padding:16px 12px}
+.code[hidden]{display:none}
+.code strong{font:700 clamp(30px,10vw,40px)/1.15 Gabarito,system-ui,sans-serif;letter-spacing:.1em;margin-right:-.1em}
+a,button{font:600 17px/1.3 Figtree,system-ui,sans-serif;color:inherit}
+button{background:none;border:0;padding:12px;cursor:pointer;justify-self:center}
+.main{display:block;background:#f2c14e;color:#24150e;border-radius:18px;padding:16px;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:3px solid #3c6fb0;outline-offset:2px}
+small{font-size:15px;color:#56645a}
+ol{padding:0;list-style:none;counter-reset:n;display:grid;gap:14px}
+li{counter-increment:n;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+li::before{content:counter(n);font:700 17px/34px Gabarito,sans-serif;text-align:center;height:34px;border-radius:12px;background:#edf3e6}
+li span{padding-top:4px}
+img{width:100%;max-width:280px;height:auto;justify-self:center;border-radius:28px;border:1px solid #d3ccc6}
+footer{text-align:center}
+</style>
+</head>
+<body>
+<header><svg class="logo" viewBox="84 100 344 350" role="img" aria-label="Beaver"><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><path fill="#fff" d="M0 0h512v512H0z"/><rect x="214" y="234" width="84" height="56" rx="28"/><circle cx="184" cy="222" r="17"/><circle cx="328" cy="222" r="17"/><path d="M196 322h120v128H196z"/></mask><g fill="currentColor"><g mask="url(#m)"><circle cx="146" cy="158" r="46"/><circle cx="366" cy="158" r="46"/><rect x="100" y="112" width="312" height="292" rx="142"/></g><path d="M208 334h44v88a14 14 0 0 1-14 14h-16a14 14 0 0 1-14-14zM260 334h44v88a14 14 0 0 1-14 14h-16a14 14 0 0 1-14-14z"/></g></svg><h1 data-t="title">Your expenses for two, on Beaver</h1><p data-t="tag">Expenses for two, settled every month.</p></header>
+<main>
+<section class="card">
+<div class="code" id="box" hidden><small data-t="code">Your code to join the couple</small><strong id="code"></strong><button id="copy" data-t="copy">Copy the code</button></div>
+<a class="main" id="get" href="https://github.com/Akkuun/Beaver/releases/download/latest-build/beaver.apk" data-t="get">Download for Android</a>
+<small data-t="free">Free, for Android phones and tablets.</small>
+</section>
+<ol>
+<li><span data-t="s1">Download Beaver and open the file. Android asks you to allow the installation.</span></li>
+<li><span data-t="s2">Create your account with Google or your email.</span></li>
+<li><span data-t="s3">Enter the 8-character code to link your two accounts.</span></li>
+</ol>
+<img src="month.png" width="780" height="1688" loading="lazy" alt="">
+<footer><a href="https://github.com/Akkuun/Beaver" data-t="more">Learn more on GitHub</a></footer>
+</main>
+<script>
+const FR = {
+  title: 'Vos dépenses à deux, sur Beaver', invited: 'On t’attend sur Beaver', tag: 'Les dépenses à deux, réglées chaque mois.', code: 'Ton code pour rejoindre le couple', copy: 'Copier le code', copied: 'Code copié',
+  get: 'Télécharger pour Android', free: 'Gratuit, pour téléphones et tablettes Android.', s1: 'Télécharge Beaver et ouvre le fichier. Android te demande d’autoriser l’installation.',
+  s2: 'Crée ton compte avec Google ou ton e‑mail.', s3: 'Saisis le code à 8 caractères pour relier vos deux comptes.', more: 'En savoir plus sur GitHub',
+};
+const EN = { invited: 'You are invited to Beaver', copy: 'Copy the code', copied: 'Code copied' };
+const fr = navigator.language.startsWith('fr'), t = fr ? FR : EN, $ = id => document.getElementById(id);
+if (fr) { document.documentElement.lang = 'fr'; for (const e of document.querySelectorAll('[data-t]')) e.textContent = FR[e.dataset.t]; }
+// Le code est après le # : il reste dans le navigateur et n'est jamais envoyé au serveur.
+const code = location.hash.slice(1).toUpperCase();
+if (/^[A-HJ-NP-Z2-9]{8}$/.test(code)) {
+  $('code').textContent = code; $('box').hidden = false; document.querySelector('h1').textContent = t.invited;
+  $('copy').onclick = async () => { try { await navigator.clipboard.writeText(code); $('copy').textContent = t.copied; setTimeout(() => $('copy').textContent = t.copy, 2000); } catch { getSelection().selectAllChildren($('code')); } };
+}
+// Dès qu'une version numérotée existe, on la préfère à la dernière compilation.
+fetch('https://api.github.com/repos/Akkuun/Beaver/releases/latest').then(r => r.ok && r.json()).then(r => { if (r && r.assets.some(a => a.name === 'beaver.apk')) $('get').href = 'https://github.com/Akkuun/Beaver/releases/latest/download/beaver.apk'; }).catch(() => {});
+</script>
+</body>
+</html>
