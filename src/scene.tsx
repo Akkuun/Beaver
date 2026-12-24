@@ -76,7 +76,7 @@ export function useTravel(month: string, roam?: boolean): Travel {
     goal.current = index;
     pos.value = still ? index - base : withTiming(index - base, move);
     if (!long || still || !moved) return;
-    gain.value = withTiming(0, move); turn.value = withTiming(dir, { duration: 200 }); leave(trip + 250);
+    gain.value = withTiming(0, move); turn.value = withTiming(dir, { duration: 200 }); leave(trip + 700); // les horizons du mois se dessinent juste avant
   };
   // Les étapes suivantes ne sont dessinées qu'une fois arrivé, pour ne rien charger pendant le mouvement.
   useEffect(() => { to(at); const h = setTimeout(() => setRest(at), trip + 60); return () => clearTimeout(h); }, [at]);
@@ -88,16 +88,18 @@ export function useTravel(month: string, roam?: boolean): Travel {
   return { pos, way, side, long, base, rest, from: Math.max(at - 4, Math.min(rest - 1, at)), until: Math.min(at + 4, Math.max(rest + 1, at)), stride: (w, k = 1) => w + GAP + (long ? (HORIZONS - 1) * HORIZON * k : 0), to };
 }
 /** Calque d'une étape par mois, large de `by`, qui glisse de `walk` pendant la promenade : plus ils sont petits, plus il paraît loin. */
-function Bank({ travel: { pos, way, base, from, until }, by, walk, touch, children }: { touch?: boolean; travel: Travel; by: number; walk: number; children: (month: string, index: number) => ReactNode }) {
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: -pos.value * by - way.value * walk }] }));
+/** `live` : faux quand le calque est invisible, il ne suit alors pas la promenade. */
+function Bank({ travel: { pos, way, base, from, until }, by, walk, touch, live = true, children }: { touch?: boolean; live?: boolean; travel: Travel; by: number; walk: number; children: (month: string, index: number) => ReactNode }) {
+  const style = useAnimatedStyle(() => ({ transform: [{ translateX: -pos.value * by - (live ? way.value * walk : 0) }] }), [by, walk, live]);
   const events = touch ? 'box-none' : 'none';
   return <Animated.View pointerEvents={events} style={[StyleSheet.absoluteFill, style]}>{Array.from({ length: until - from + 1 }, (_, n) => from + n).map(i => <View key={i} pointerEvents={events} style={{ position: 'absolute', top: 0, bottom: 0, left: (i - base) * by, width: by }}>{children(monthAt(i), i)}</View>)}</Animated.View>;
 }
 const HILLS = 'M0 100V60C40 40 90 24 150 30S250 66 320 60S400 34 440 48S482 74 510 60V100z';
-/** Collines sans fin : deux copies bout à bout. */
-function Hills({ travel: { pos, way, long }, w, h, color }: { travel: Travel; w: number; h: number; color: string }) {
-  const wide = w + 120, style = useAnimatedStyle(() => { const x = (pos.value * w * (long ? 0.32 : 0.16) + (long ? way.value * h * 1.1 : 0) + 60) % wide; return { transform: [{ translateX: -(x < 0 ? x + wide : x) }] }; });
-  return <Animated.View style={[{ position: 'absolute', bottom: 0, left: 0, width: wide * 2, height: h }, style]}><Svg width={wide * 2} height={h} viewBox="0 0 1020 100" preserveAspectRatio="none"><Path fill={color} d={HILLS} /><Path fill={color} d={HILLS} transform="translate(510 0)" /></Svg></Animated.View>;
+/** Collines sans fin : deux copies bout à bout. Celles d'hiver sont posées sur les autres, dans le même calque. */
+function Hills({ travel: { pos, way, long }, w, h, color, snow, winter = false, live }: { travel: Travel; w: number; h: number; color: string; snow?: string; winter?: boolean; live: boolean }) {
+  const wide = w + 120, style = useAnimatedStyle(() => { const x = (pos.value * w * (long ? 0.32 : 0.16) + (long && live ? way.value * h * 1.1 : 0) + 60) % wide; return { transform: [{ translateX: -(x < 0 ? x + wide : x) }] }; }, [w, h, long, live]);
+  const draw = (fill: string) => <Svg width={wide * 2} height={h} viewBox="0 0 1020 100" preserveAspectRatio="none"><Path fill={fill} d={HILLS} /><Path fill={fill} d={HILLS} transform="translate(510 0)" /></Svg>;
+  return <Animated.View style={[{ position: 'absolute', bottom: 0, left: 0, width: wide * 2, height: h }, style]}>{draw(color)}{snow && <Animated.View style={[StyleSheet.absoluteFill, { opacity: winter ? 1 : 0 }, css({ transitionProperty: 'opacity', transitionDuration: '0.7s' })]}>{draw(snow)}</Animated.View>}</Animated.View>;
 }
 
 const Art = memo(function Art({ xml, k }: { xml: string; k: number }) {
@@ -109,7 +111,7 @@ const Haze = memo(function Haze({ w, k, color }: { w: number; k: number; color: 
   const width = Math.min(w, 460), id = `haze${color.replace(/\W/g, '')}`; // un nom par couleur : le jour et la nuit sont superposés
   return <Svg style={{ position: 'absolute', left: 0, top: 0 }} width={width} height={170 * k} viewBox="0 0 100 100" preserveAspectRatio="none"><Defs><RadialGradient id={id} cx="26" cy="46" rx="56" ry="52" gradientUnits="userSpaceOnUse"><Stop offset="0" stopColor={color} stopOpacity={0.94} /><Stop offset="0.62" stopColor={color} stopOpacity={0.8} /><Stop offset="1" stopColor={color} stopOpacity={0} /></RadialGradient></Defs><Rect width={100} height={100} fill={`url(#${id})`} /></Svg>;
 });
-function Land({ parts, look, dark, w, k, travel, sky, bare, still }: { parts: boolean; still: boolean; look: Look; dark?: boolean; w: number; k: number; travel: Travel; sky?: ReactNode; bare?: boolean }) {
+function Land({ parts, look, dark, w, k, travel, sky, bare, still, live = true }: { live?: boolean; parts: boolean; still: boolean; look: Look; dark?: boolean; w: number; k: number; travel: Travel; sky?: ReactNode; bare?: boolean }) {
   const c = dark ? NIGHT : look.lands.summer, winter = !dark && look.season === 'winter', shade: Shade = dark ? 'night' : look.phase;
   // Le lieu est calé à droite : la hutte et le montant gardent la gauche.
   const at = { position: 'absolute', bottom: 0, left: w + (14 - 430 + PLACE_BOX.x) * k } as const;
@@ -120,11 +122,10 @@ function Land({ parts, look, dark, w, k, travel, sky, bare, still }: { parts: bo
     <View style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: dark ? NIGHT.sky : look.colors.sky }, css({ transitionProperty: 'backgroundColor', transitionDuration: '0.5s' })]} />
       {sky}
-      <Hills travel={travel} w={w} h={100 * k} color={c.far} />
-      {!dark && <Animated.View style={[StyleSheet.absoluteFill, { opacity: winter ? 1 : 0 }, css({ transitionProperty: 'opacity', transitionDuration: '0.7s' })]}><Hills travel={travel} w={w} h={100 * k} color={look.lands.winter.far} /></Animated.View>}
+      <Hills travel={travel} w={w} h={100 * k} color={c.far} snow={dark ? undefined : look.lands.winter.far} winter={winter} live={live} />
       {[[146, 150, 26, 0], [172, 210, 38, -19]].map(([top, size, s, d]) => <Cloud key={top} top={top * k} size={size} h={26 * k} w={w} s={s} d={d} still={still} faint={dark || look.phase === 'night'} />)}
-      <Bank travel={travel} by={by * far} walk={walk * far}>{(m, i) => row(m, i, far, j => place(monthNumber(m), shade, j).mid)}</Bank>
-      {!bare && <Bank travel={travel} by={by} walk={walk}>{(m, i) => row(m, i, 1, j => { const p = place(monthNumber(m), shade, j); return p.near + (shade === 'day' || shade === 'dawn' ? '' : p.lamp); })}</Bank>}
+      <Bank live={live} travel={travel} by={by * far} walk={walk * far}>{(m, i) => row(m, i, far, j => place(monthNumber(m), shade, j).mid)}</Bank>
+      {!bare && <Bank live={live} travel={travel} by={by} walk={walk}>{(m, i) => row(m, i, 1, j => { const p = place(monthNumber(m), shade, j); return p.near + (shade === 'day' || shade === 'dawn' ? '' : p.lamp); })}</Bank>}
       {travel.long && <Haze w={w} k={k} color={dark ? NIGHT.sky : look.colors.sky} />}
     </View>
   );
@@ -166,12 +167,12 @@ const Goal = memo(function Goal({ icon, part, percent }: { icon: string; part: n
     </View>
   );
 });
-/** Zones à toucher des pancartes. Elles suivent le paysage, qui, lui, ne reçoit pas les gestes. */
+/** Zones à toucher des pancartes. Elles suivent le paysage, qui, lui, ne reçoit pas les gestes. React Native ignore leur position animée : la marge évite qu'il annule l'appui. */
 export function GoalButtons({ goals, travel, w, month, onPress }: { goals: Project[]; travel: Travel; w: number; month: string; onPress: (id: string) => void }) {
   const L = useL(), by = travel.stride(w);
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: SCENE_H, overflow: 'hidden', zIndex: 1 }}>
-      <Bank touch travel={travel} by={by} walk={by - w - GAP}>{m => m === month && goals.map((p, i) => <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.name}, ${L.percent(reachedPart(p))}`} onPress={() => onPress(p.id)} style={{ position: 'absolute', left: goalX(i, 1), bottom: 0, width: GOAL_W, height: GOAL_H }} />)}</Bank>
+      <Bank touch travel={travel} by={by} walk={by - w - GAP}>{m => m === month && goals.map((p, i) => <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.name}, ${L.percent(reachedPart(p))}`} pressRetentionOffset={5000} onPress={() => onPress(p.id)} style={{ position: 'absolute', left: goalX(i, 1), bottom: 0, width: GOAL_W, height: GOAL_H }} />)}</Bank>
     </View>
   );
 }
@@ -191,7 +192,7 @@ export function Scene({ w, h = SCENE_H, beaver = true, goals = [], hut, worn, ba
       <View style={{ height: h, overflow: 'hidden' }}>
         <Land parts look={look} w={w} k={k} travel={travel} still={still || night} bare={bare} sky={dark ? <View style={{ position: 'absolute', left: w * 0.8, top: 64 * k }}><Moon /></View> : <Sun w={w} k={k} at={look.sun} phase={phase} />} />
         <Animated.View style={[fill, { opacity: night ? 1 : 0 }, ease('opacity', 1.4)]}>
-          <Land parts={deep} look={look} dark w={w} k={k} travel={travel} still={still || !night} bare={bare} sky={<>
+          <Land live={night} parts={deep} look={look} dark w={w} k={k} travel={travel} still={still || !night} bare={bare} sky={<>
             <Animated.View style={[fill, night && !still && loop({ opacity: 0.35 }, { opacity: 1 }, 2.6)]}><Stars w={w} /></Animated.View>
             <Animated.View style={[{ position: 'absolute', left: w * 0.6, top: 144 * k, transform: [{ translateY: night ? 0 : 70 }] }, ease('transform', 1.8, 0.2)]}><Moon /></Animated.View>
           </>} />

@@ -48,5 +48,10 @@
   "private": true,
   "engines": {
     "node": ">=22.18"
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true
+    }
   }
 }

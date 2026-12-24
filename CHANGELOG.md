@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Fewer dropped frames while the beaver swims along the river and when you switch months. Animations now skip the layout engine, and hidden scenery stays still.
+
+### Changed
+
+- Invitation links open their own page on the new website.
+
 ## [1.1.1] - 2026-12-24
 
 ### Fixed
