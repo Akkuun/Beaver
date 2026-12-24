@@ -7,7 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
-- Accounts with email and password, and a code to link two people as a couple.
+- Accounts with Google or with email and password, and a code to link two people as a couple.
 - Monthly view with the net transfer and every expense behind it.
 - Fixed bills split by salary, copied from the previous month and editable.
 - Expenses with a source, an icon, a category and a split: 50/50, by salary or for one person.

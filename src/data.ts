@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Expense, Month } from './calc';
 import {
-  addDoc, arrayUnion, auth, collection, createUserWithEmailAndPassword, db, deleteDoc, deleteUser, doc, EmailAuthProvider, getDoc, getDocs,
-  onAuthStateChanged, onSnapshot, reauthenticateWithCredential, setDoc, updateDoc, updatePassword, writeBatch,
+  addDoc, arrayUnion, askGoogle, auth, collection, createUserWithEmailAndPassword, db, deleteDoc, deleteUser, doc, EmailAuthProvider, getDoc, getDocs,
+  onAuthStateChanged, onSnapshot, reauthenticateWithCredential, setDoc, signInWithCredential, updateDoc, updatePassword, writeBatch,
 } from './firebase';
 
 export type Profile = { name: string; coupleId?: string; palette?: string };
@@ -28,6 +28,15 @@ export function signUp(name: string, email: string, password: string) {
   signingUp = (async () => {
     const { user: u } = await createUserWithEmailAndPassword(auth, email, password);
     await setDoc(user(u.uid), { name }, { merge: true });
+  })();
+  return signingUp;
+}
+/** Connexion ou inscription avec Google : le prénom n'est repris que si le profil n'en a pas encore. */
+export async function signInGoogle() {
+  const { name, credential } = await askGoogle();
+  signingUp = (async () => {
+    const { user: u } = await signInWithCredential(auth, credential);
+    if (name && !(await getDoc(user(u.uid))).data()?.name) await setDoc(user(u.uid), { name: name.slice(0, 30) }, { merge: true });
   })();
   return signingUp;
 }
@@ -61,8 +70,10 @@ export async function changePassword(email: string, old: string, next: string) {
   await confirmIdentity(email, old);
   await updatePassword(auth.currentUser!, next);
 }
-export async function deleteAccount(uid: string, email: string, password: string) {
-  await confirmIdentity(email, password);
+/** Sans mot de passe (compte Google), l'identité est confirmée par Google. */
+export async function deleteAccount(uid: string, email: string, password?: string) {
+  if (password === undefined) await reauthenticateWithCredential(auth.currentUser!, (await askGoogle()).credential);
+  else await confirmIdentity(email, password);
   const vault = await getDocs(collection(db, 'users', uid, 'vault')), b = writeBatch(db);
   vault.docs.forEach((d: { ref: Parameters<typeof b.delete>[0] }) => b.delete(d.ref));
   b.delete(user(uid));
@@ -78,13 +89,13 @@ export const removeExpense = (cid: string, id: string) => deleteDoc(doc(sub(cid,
 export const addSource = (cid: string, s: Omit<Source, 'id'>) => addDoc(sub(cid, 'sources'), s);
 export const saveVault = (uid: string, month: string, amount: number) => setDoc(doc(db, 'users', uid, 'vault', month), { amount });
 
-type Account = { uid: string; email: string | null };
+type Account = { uid: string; email: string | null; hasPassword: boolean };
 export function useUser() {
   const [u, set] = useState<Account | null | undefined>(undefined);
   useEffect(() => onAuthStateChanged(auth, async () => {
     await signingUp?.catch(() => {});
     const c = auth.currentUser;
-    set(c ? { uid: c.uid, email: c.email } : null);
+    set(c ? { uid: c.uid, email: c.email, hasPassword: c.providerData.some(p => p.providerId === 'password') } : null);
   }), []);
   return u;
 }

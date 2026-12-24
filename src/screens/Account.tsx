@@ -7,7 +7,7 @@ import { auth, signOut } from '../firebase';
 import { useL } from '../lang';
 import { useOnline } from '../online';
 import { PALETTES, useTheme } from '../theme';
-import { Button, Card, Danger, Field, Head, Icon, Logo, Page, T } from '../ui';
+import { Button, Card, Danger, Field, GoogleLogo, Head, Icon, Logo, Page, T } from '../ui';
 import { LangChips, useAction } from './Welcome';
 
 function Section({ icon, title, detail, children }: { icon: string; title: string; detail?: string; children: ReactNode }) {
@@ -64,9 +64,9 @@ function Delete() {
   const a = useApp(), L = useL(), [pw, setPw] = useState(''), { busy, error, go } = useAction();
   return <Section icon="delete-outline" title={L.deleteAccount}>
     <T>{L.deleteHint(a.name(a.other))}</T>
-    <Field label={L.pwConfirm} value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" style={white} />
+    {a.hasPassword ? <Field label={L.pwConfirm} value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" style={white} /> : <T>{L.googleConfirm}</T>}
     {error ? <Danger>{error}</Danger> : null}
-    <Button kind="danger" label={L.deleteForever} disabled={busy || !pw} onPress={() => go(() => deleteAccount(a.uid, a.email, pw))} />
+    <Button kind="danger" icon={a.hasPassword ? undefined : <GoogleLogo />} label={L.deleteForever} disabled={busy || (a.hasPassword && !pw)} onPress={() => go(() => deleteAccount(a.uid, a.email, a.hasPassword ? pw : undefined))} />
   </Section>;
 }
 
@@ -89,7 +89,7 @@ export function Account() {
         </Pressable>)}
       </View>
       <T k="head">{L.profile}</T>
-      <Name /><Password />
+      <Name />{a.hasPassword && <Password />}
       <T k="head">{L.help}</T>
       <Bug />
       <Card><View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Icon name={online ? 'cloud-check' : 'cloud-off-outline'} /><View style={{ flex: 1 }}><T k="strong">{online ? L.online : L.offline}</T><T k="small">{a.pending ? L.nPending(a.pending) : L.nonePending}</T></View></View></Card>

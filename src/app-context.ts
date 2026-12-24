@@ -4,7 +4,7 @@ import type { Couple, Profile, Store } from './data';
 
 export type PageRef = { k: 'form'; id?: string } | { k: 'plan'; id: string } | { k: 'prepare' } | { k: 'account' };
 export type Ctx = Store & {
-  uid: string; other: string; cid: string; profile: Profile; couple: Couple; email: string;
+  uid: string; other: string; cid: string; profile: Profile; couple: Couple; email: string; hasPassword: boolean;
   name: (uid: string) => string; month: string; setMonth: (m: string) => void; data?: Month;
   settled: (m: string | null) => boolean; locked: (e: Expense) => boolean;
   open: (p: PageRef) => void; close: () => void; wide: boolean; pending: number;

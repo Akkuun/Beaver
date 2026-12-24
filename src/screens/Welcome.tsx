@@ -1,18 +1,18 @@
 import { useState } from 'react';
 import { Share, View } from 'react-native';
-import { createCouple, joinCouple, saveProfile, signUp } from '../data';
+import { createCouple, joinCouple, saveProfile, signInGoogle, signUp } from '../data';
 import { auth, sendPasswordResetEmail, signInWithEmailAndPassword, signOut } from '../firebase';
 import { errorText, LANG_NAMES } from '../i18n';
 import { useL, useLang } from '../lang';
 import { useOnline } from '../online';
-import { Button, Card, Chips, Danger, Field, Logo, Page, T } from '../ui';
+import { Button, Card, Chips, Danger, Field, GoogleLogo, Logo, Page, T } from '../ui';
 
 export function useAction() {
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), online = useOnline(), L = useL();
   const go = async (f: () => Promise<unknown>) => {
     if (!online) return setError(L.errors.offline);
     setBusy(true); setError('');
-    try { await f(); } catch (e) { setError(errorText(L, e)); }
+    try { await f(); } catch (e) { if ((e as Error).message !== 'google-cancelled') setError(errorText(L, e)); }
     setBusy(false);
   };
   return { busy, error, setError, go };
@@ -40,6 +40,7 @@ export function SignIn() {
       {error ? <Danger>{error}</Danger> : null}
       {sent && <T>{L.resetSent}</T>}
       <Button label={create ? L.createMine : L.signIn} onPress={submit} disabled={busy} />
+      <Button kind="outline" icon={<GoogleLogo />} label={L.google} onPress={() => go(signInGoogle)} disabled={busy} />
       <Button kind="outline" label={create ? L.haveAccount : L.createAccount} onPress={() => { setCreate(!create); setError(''); }} />
       {!create && <Button kind="outline" label={L.forgot} disabled={busy} onPress={() => (email.trim() ? go(async () => { await sendPasswordResetEmail(auth, email.trim()); setSent(true); }) : setError(L.needEmail))} />}
       <LangChips />

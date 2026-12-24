@@ -30,10 +30,11 @@ Sign in as `alex@demo.fr` or `camille@demo.fr`, password `beaver`. Data resets o
 ## Set up Firebase
 
 1. Create a project on https://console.firebase.google.com and stay on the **Spark** plan.
-2. **Authentication**: enable Email/Password.
+2. **Authentication**: enable Email/Password and Google.
 3. **Firestore Database**: create it in production mode. The region is permanent (`europe-west9` is Paris).
 4. **Project settings > Your apps**: add an **Android** app with the package name `fr.beaver.depenses`, then put `google-services.json` at the root of the project. Git ignores it.
-5. Publish the security rules:
+5. For Google sign-in, add the SHA-1 of your signing key to that Android app, download `google-services.json` again, and put your **Web client ID** in `src/firebase.native.ts`.
+6. Publish the security rules:
    ```sh
    npx firebase-tools@14 login
    npx firebase-tools@14 deploy --only firestore:rules --project PROJECT_ID

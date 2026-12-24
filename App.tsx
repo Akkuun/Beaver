@@ -87,7 +87,7 @@ function Root() {
   else if (!profile?.coupleId) body = <PairUp key={profile?.name ?? ''} uid={user.uid} name={profile?.name} />;
   else if (!couple || s.loaded < 3) body = <Center><T>{L.loading}</T></Center>;
   else if (couple.members.length < 2) body = <Waiting code={couple.inviteCode ?? ''} />;
-  else body = <Main ctx={{ ...s, profile, couple, uid: user.uid, email: user.email ?? '', cid: profile.coupleId, other: couple.members.find(m => m !== user.uid)!, name: u => couple.names[u] ?? '?' }} />;
+  else body = <Main ctx={{ ...s, profile, couple, uid: user.uid, email: user.email ?? '', hasPassword: user.hasPassword, cid: profile.coupleId, other: couple.members.find(m => m !== user.uid)!, name: u => couple.names[u] ?? '?' }} />;
   return (
     <SafeAreaProvider>
       <ThemeContext.Provider value={paletteOf(profile?.palette)}>
