@@ -11,8 +11,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/beaver.mp4"><img src="docs/beaver.webp" alt="Beaver in 52 seconds: log an expense, split it fairly, make one transfer a month, save for a shared goal and earn points" width="100%"></a>
-  <br><a href="docs/beaver.mp4">Watch with sound (52 seconds)</a>
+  <a href="https://github.com/Akkuun/Beaver/raw/master/docs/beaver.mp4"><img src="docs/beaver.webp" alt="Beaver in 52 seconds: log an expense, split it fairly, make one transfer a month, save for a shared goal and earn points" width="100%"></a>
+  <br><a href="https://github.com/Akkuun/Beaver/raw/master/docs/beaver.mp4">Download the video with sound (52 seconds, 5 MB)</a>
 </p>
 
 <p align="center">
