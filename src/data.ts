@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import type { Expense, Month } from './calc';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { type Expense, isOwn, type Month } from './calc';
 import type { Face, ItemId, Owned, Project } from './lodge';
 import {
   addDoc, arrayUnion, askGoogle, auth, collection, createUserWithEmailAndPassword, db, deleteDoc, deleteUser, doc, EmailAuthProvider, getDoc, getDocs,
@@ -90,7 +90,7 @@ export async function changePassword(email: string, old: string, next: string) {
 export async function deleteAccount(uid: string, email: string, password?: string) {
   if (password === undefined) await reauthenticateWithCredential(auth.currentUser!, (await askGoogle()).credential);
   else await confirmIdentity(email, password);
-  const own = await Promise.all(['vault', 'projects'].map(k => getDocs(collection(db, 'users', uid, k)))), b = writeBatch(db);
+  const own = await Promise.all(['vault', 'projects', 'expenses'].map(k => getDocs(collection(db, 'users', uid, k)))), b = writeBatch(db);
   own.forEach(q => q.docs.forEach((d: { ref: Parameters<typeof b.delete>[0] }) => b.delete(d.ref)));
   b.delete(user(uid));
   await b.commit();
@@ -98,9 +98,19 @@ export async function deleteAccount(uid: string, email: string, password?: strin
 }
 
 export const saveMonth = (cid: string, id: string, m: Partial<Month>) => setDoc(doc(sub(cid, 'months'), id), m, { merge: true });
-export const saveExpense = ({ id, ...e }: Expense, cid: string) => (id ? setDoc(doc(sub(cid, 'expenses'), id), e) : addDoc(sub(cid, 'expenses'), e));
-export const patchExpense = (cid: string, id: string, e: Partial<Expense>) => updateDoc(doc(sub(cid, 'expenses'), id), e);
-export const removeExpense = (cid: string, id: string) => deleteDoc(doc(sub(cid, 'expenses'), id));
+type Who = { uid: string; cid: string };
+const expensesOf = (w: Who, mine?: boolean) => (mine ? collection(db, 'users', w.uid, 'expenses') : sub(w.cid, 'expenses'));
+/** Une dépense perso va dans l'espace privé de la personne, les autres chez le couple. Si elle change de nature, elle change de place d'un seul coup. */
+export function saveExpense(w: Who, { id, mine: _, pending: __, ...e }: Expense, old?: Expense) {
+  const to = expensesOf(w, isOwn(e));
+  if (!id) return addDoc(to, e);
+  if (!old || !!old.mine === isOwn(e)) return setDoc(doc(to, id), e);
+  const b = writeBatch(db);
+  b.set(doc(to, id), e); b.delete(doc(expensesOf(w, old.mine), id));
+  return b.commit();
+}
+export const patchExpense = (w: Who, old: Expense, e: Partial<Expense>) => updateDoc(doc(expensesOf(w, old.mine), old.id), e);
+export const removeExpense = (w: Who, old: Expense) => deleteDoc(doc(expensesOf(w, old.mine), old.id));
 export const addSource = (cid: string, s: Omit<Source, 'id'>) => addDoc(sub(cid, 'sources'), s);
 export const saveVault = (uid: string, month: string, amount: number) => setDoc(doc(db, 'users', uid, 'vault', month), { amount });
 
@@ -130,17 +140,18 @@ export function useUser() {
 }
 
 export type Store = {
-  profile?: Profile | null; couple?: Couple; months: Record<string, Month>; expenses: Expense[];
+  profile?: Profile | null; couple?: Couple; months: Record<string, Month>; expenses: Expense[]; // celles du couple et les miennes, privées
   sources: Source[]; vault: Record<string, number>; mine: Project[]; ours: Project[]; owned: Owned; loaded: number; error?: string; slow?: boolean;
   waiting: Record<string, number>; // changements pas encore envoyés, par collection
 };
-const EMPTY: Store = { months: {}, expenses: [], sources: [], vault: {}, mine: [], ours: [], owned: {}, loaded: 0, waiting: {} };
+type State = Store & { own: Expense[] };
+const EMPTY: State = { own: [], months: {}, expenses: [], sources: [], vault: {}, mine: [], ours: [], owned: {}, loaded: 0, waiting: {} };
 type Meta = { metadata: { hasPendingWrites: boolean } };
 const LIVE = { includeMetadataChanges: true };
 
 export function useStore(uid?: string): Store {
-  const [s, set] = useState<Store>(EMPTY);
-  const put = (p: Partial<Store>, done = false, wait?: [string, Meta[]]) => set(o => ({
+  const [s, set] = useState<State>(EMPTY);
+  const put = (p: Partial<State>, done = false, wait?: [string, Meta[]]) => set(o => ({
     ...o, ...p, loaded: o.loaded + (done ? 1 : 0),
     waiting: wait ? { ...o.waiting, [wait[0]]: wait[1].filter(d => d.metadata.hasPendingWrites).length } : o.waiting,
   }));
@@ -157,6 +168,7 @@ export function useStore(uid?: string): Store {
         put({ profile: d.exists() ? (d.data() as Profile) : null, slow: false }, false, ['p', [d]]);
       }, fail),
       onSnapshot(collection(db, 'users', uid, 'vault'), LIVE, q => put({ vault: Object.fromEntries(q.docs.map(d => [d.id, d.data().amount])) }, false, ['v', q.docs]), fail),
+      onSnapshot(collection(db, 'users', uid, 'expenses'), LIVE, q => put({ own: q.docs.map(d => ({ id: d.id, ...d.data(), mine: true, pending: d.metadata.hasPendingWrites }) as Expense) }, false, ['x', q.docs]), minor),
       onSnapshot(collection(db, 'users', uid, 'projects'), LIVE, q => put({ mine: list(q, false) }, false, ['pm', q.docs]), minor),
     ];
     return () => stop.forEach(f => f());
@@ -176,5 +188,15 @@ export function useStore(uid?: string): Store {
     ];
     return () => stop.forEach(f => f());
   }, [cid]);
-  return s;
+  // Avant la 1.3, les dépenses perso étaient chez le couple : chacun déplace les siennes, et celles de l'autre sont masquées en attendant.
+  const moved = useRef(new Set<string>());
+  useEffect(() => {
+    if (!uid || !cid) return;
+    for (const e of s.expenses) if (isOwn(e) && e.paidBy === uid && !moved.current.has(e.id)) { moved.current.add(e.id); saveExpense({ uid, cid }, e, e).catch(() => {}); }
+  }, [s.expenses, uid, cid]);
+  const expenses = useMemo(() => {
+    const ids = new Set(s.own.map(e => e.id));
+    return [...s.own, ...s.expenses.filter(e => !ids.has(e.id) && (!isOwn(e) || e.paidBy === uid))].sort((a, b) => b.date.localeCompare(a.date));
+  }, [s.own, s.expenses, uid]);
+  return { ...s, expenses };
 }

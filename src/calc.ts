@@ -8,9 +8,12 @@ export type Expense = {
   id: string; label: string; source: string; icon: string; amount: number; category: Category;
   paidBy: string; split: Split; date: string;
   month: string | null; // null : à régler plus tard, sans date
+  mine?: boolean; // affichage seulement : rangée dans l'espace privé
   pending?: boolean; // affichage seulement : pas encore envoyée dans le cloud
   plan: Part[] | null; // remboursement en plusieurs fois, somme = part due
 };
+/** Dépense perso : payée par une personne, pour elle seule. Privée, et sans effet sur le virement. */
+export const isOwn = (e: Pick<Expense, 'paidBy' | 'split' | 'plan'>) => !e.plan && e.split === e.paidBy;
 export const GROUPS = ['fixed', 'shared', 'leisure', 'plan'] as const;
 /** Une dépense du calcul : `amount` est la part due par `from`, `total` le prix payé. */
 export type Line = { group: (typeof GROUPS)[number]; label: string; icon: string; total: number; amount: number; from: string };
@@ -57,12 +60,12 @@ export const debtOf = (e: { amount: number; paidBy: string; split: Split }, othe
 
 export type Summary = {
   lines: Line[]; from: string; to: string; transfer: number;
-  cost: Record<string, { common: number; leisure: number; plan: number }>;
+  cost: Record<string, { common: number; leisure: number; plan: number; own: number }>;
   fixedTotal: number;
 };
 
 export function summarize(month: string, m: Month | undefined, expenses: Expense[], a: string, b: string): Summary {
-  const cost: Summary['cost'] = { [a]: { common: 0, leisure: 0, plan: 0 }, [b]: { common: 0, leisure: 0, plan: 0 } };
+  const cost: Summary['cost'] = { [a]: { common: 0, leisure: 0, plan: 0, own: 0 }, [b]: { common: 0, leisure: 0, plan: 0, own: 0 } };
   const lines: Line[] = [];
   const owe = (group: Line['group'], x: { label: string; icon: string; amount: number }, from: string, amount: number, label = x.label) => {
     if (amount) lines.push({ group, label, icon: x.icon, total: x.amount, amount, from });
@@ -84,7 +87,8 @@ export function summarize(month: string, m: Month | undefined, expenses: Expense
         cost[o].plan += e.plan[i].amount;
         owe('plan', e, o, e.plan[i].amount, `${e.label}, ${i + 1}/${e.plan.length}`);
       }
-    } else if (e.month === month) {
+    } else if (e.month === month && isOwn(e)) cost[e.paidBy].own += e.amount;
+    else if (e.month === month) {
       const d = debtOf(e, o, m), k = e.category === 'loisirs' ? 'leisure' : 'common';
       cost[o][k] += d; cost[e.paidBy][k] += e.amount - d;
       owe(e.category === 'loisirs' ? 'leisure' : 'shared', e, o, d);

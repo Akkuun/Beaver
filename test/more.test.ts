@@ -34,6 +34,11 @@ test('prévisions : charges reprises, quotidien moyen, paiements prévus', () =>
   assert.equal(p[1].rest, 200000 - 40000 - 20000 - 10000);
   assert.deepEqual([p[3].daily, p[3].plan, p[3].saved, p[3].rest], [10000, 30000, 5000, 115000]);
 });
+test('prévisions : les dépenses perso réduisent ce qui reste', () => {
+  const own: Expense = { id: 'x', label: 'X', source: '', icon: 'tag', amount: 6000, category: 'loisirs', paidBy: 'a', split: 'a', date: '2026-11-02', month: '2026-11', plan: null };
+  const [p] = forecast({ months: { '2026-11': base }, expenses: [own], uid: 'a', other: 'b', now: '2026-12', saved: () => 0, back: 1 });
+  assert.deepEqual([p.daily, p.rest], [6000, 200000 - 40000 - 6000]);
+});
 test('objectif : estimé au rythme moyen', () => {
   assert.equal(reachedIn(30000, [10000, 10000, 10000], '2026-12'), '2027-03');
   assert.equal(reachedIn(30000, [0, 0, 0], '2026-12'), undefined);

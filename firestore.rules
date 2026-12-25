@@ -5,13 +5,16 @@ service cloud.firestore {
     function couple(cid) { return /databases/$(db)/documents/couples/$(cid); }
     function member(cid) { return signedIn() && request.auth.uid in get(couple(cid)).data.members; }
 
-    // Profil et coffre : strictement personnels.
+    // Profil, coffre, projets et dépenses perso : strictement personnels.
     match /users/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
       match /vault/{month} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
       match /projects/{id} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+      match /expenses/{id} {
         allow read, write: if signedIn() && request.auth.uid == uid;
       }
     }

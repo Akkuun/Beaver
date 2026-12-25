@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useApp } from '../app-context';
-import { type Category, debtOf, type Expense, type Fixed, type Habit, habits, makePlan, monthData, monthOf, parseAmount, replan, settleNow, type Split } from '../calc';
+import { type Category, debtOf, type Expense, type Fixed, type Habit, habits, isOwn, makePlan, monthData, monthOf, parseAmount, replan, settleNow, type Split } from '../calc';
 import { addSource, patchExpense, removeExpense, saveExpense, saveMonth } from '../data';
 import { errorText } from '../i18n';
 import { DEFAULT_SOURCES, ICONS } from '../icons';
@@ -64,12 +64,13 @@ function Usual({ list, current, onPick }: { list: Habit[]; current: string; onPi
 }
 
 type When = 'now' | 'later' | 'plan';
-export function ExpenseForm({ id }: { id?: string }) {
+export function ExpenseForm({ id, own: forMe }: { id?: string; own?: boolean }) {
   const a = useApp(), L = useL(), t = useTheme(), old = a.expenses.find(e => e.id === id), today = new Date();
   const started = !!old?.plan?.some(p => a.settled(p.month)); // un remboursement a déjà été viré : le montant ne bouge plus
   const [amount, setAmount] = useState(L.dec(old?.amount ?? 0)), [label, setLabel] = useState(old?.label ?? ''), [src, setSrc] = useState({ name: old?.source ?? '', icon: old?.icon ?? 'tag' });
-  const [cat, setCat] = useState<Category>(old?.category ?? 'courses'), [paidBy, setPaidBy] = useState(old?.paidBy ?? a.uid), [split, setSplit] = useState<Split>(old?.split ?? 'half');
-  const [when, setWhen] = useState<When>(old ? (old.plan ? 'plan' : old.month ? 'now' : 'later') : 'now');
+  const [cat, setCat] = useState<Category>(old?.category ?? 'courses'), [paidBy, setPaidBy] = useState(old?.paidBy ?? a.uid), [split, setSplit] = useState<Split>(old?.split ?? (forMe ? a.uid : 'half'));
+  const [whenPick, setWhen] = useState<When>(old ? (old.plan ? 'plan' : old.month ? 'now' : 'later') : 'now');
+  const own = !started && isOwn({ paidBy, split, plan: null }), when: When = own ? 'now' : whenPick; // perso : rien à régler, donc compté tout de suite
   const [day, setDay] = useState(old ? String(Number(old.date.slice(8))) : a.month === monthOf(today) ? String(today.getDate()) : '1');
   const [pc, setPc] = useState<string[]>(['25', '35', '40']), [pick, setPick] = useState(false), [err, setErr] = useState('');
   const usual = useMemo(() => (id ? [] : habits(a.expenses, a.uid)), [id, a.expenses, a.uid]), [auto, setAuto] = useState(false);
@@ -84,9 +85,10 @@ export function ExpenseForm({ id }: { id?: string }) {
   const save = () => {
     if (!cents) return setErr(L.badExpense);
     if (!label.trim()) return setErr(L.needLabel);
+    if (own && paidBy !== a.uid) return setErr(L.ownOther(a.name(paidBy)));
     const d = Number(day), last = new Date(Number(base.slice(0, 4)), Number(base.slice(5)), 0).getDate();
     if (!Number.isInteger(d) || d < 1 || d > last) return setErr(L.badDay(last));
-    if (when !== 'later' && !started && a.settled(target)) return setErr(L.alreadyDone(L.monthIn(target)));
+    if (when !== 'later' && !started && !own && a.settled(target)) return setErr(L.alreadyDone(L.monthIn(target)));
     let plan = started ? old!.plan : null;
     if (when === 'plan' && !started) {
       if (!due) return setErr(L.owesNothingHere(a.name(other)));
@@ -94,13 +96,13 @@ export function ExpenseForm({ id }: { id?: string }) {
       if (plan.some(p => a.settled(p.month))) return setErr(L.errors['month-taken']);
     }
     const e: Expense = { id: id ?? '', label: label.trim(), source: src.name, icon: src.icon, amount: cents, category: cat, paidBy, split, date: `${base}-${String(d).padStart(2, '0')}`, month: when === 'later' ? null : target, plan };
-    a.run(saveExpense(e, a.cid)); a.close();
+    a.run(saveExpense(a, e, old)); a.close();
   };
   const people = [a.uid, a.other].map(v => ({ v, label: a.name(v) }));
   return (
     <Page footer={<>
       {err ? <Danger>{err}</Danger> : null}
-      {cents && !started ? <View><T k="strong">{due ? L.willOwe(a.name(other), L.euro(due)) : L.owesNothing(a.name(other))}</T><T k="small">{when === 'later' ? L.countedLater : when === 'plan' ? L.spreadFrom(L.monthIn(target)) : L.inTransfer(L.monthIn(target))}</T></View> : null}
+      {cents && !started ? <View><T k="strong">{own ? L.ownNote : due ? L.willOwe(a.name(other), L.euro(due)) : L.owesNothing(a.name(other))}</T><T k="small">{own ? L.ownCounted(L.monthIn(target)) : when === 'later' ? L.countedLater : when === 'plan' ? L.spreadFrom(L.monthIn(target)) : L.inTransfer(L.monthIn(target))}</T></View> : null}
       <Button label={old ? L.save : L.submitExpense} onPress={save} />
     </>}>
       <Head title={old ? L.editExpense : L.newExpense} onBack={a.close} />
@@ -118,10 +120,10 @@ export function ExpenseForm({ id }: { id?: string }) {
       {!started && <>
         <Segment fill label={L.paidByField} options={people} value={paidBy} onChange={setPaidBy} />
         <Segment fill label={L.whoFor} options={[{ v: 'half', label: '50/50' }, ...people, { v: 'prorata', label: L.prorata }]} value={split as string} onChange={setSplit} />
-        <Segment<When> fill label={L.whenField} options={[{ v: 'now', label: L.month(target) }, { v: 'later', label: L.later }, { v: 'plan', label: L.several }]} value={when} onChange={setWhen} />
+        {!own && <Segment<When> fill label={L.whenField} options={[{ v: 'now', label: L.month(target) }, { v: 'later', label: L.later }, { v: 'plan', label: L.several }]} value={when} onChange={setWhen} />}
         {when === 'plan' && <Card><Percents value={pc} onChange={setPc} /></Card>}
       </>}
-      {old && !started && <Remove onYes={() => { a.run(removeExpense(a.cid, old.id)); a.close(); }} />}
+      {old && !started && <Remove onYes={() => { a.run(removeExpense(a, old)); a.close(); }} />}
     </Page>
   );
 }
@@ -132,7 +134,7 @@ export function PlanPage({ id }: { id: string }) {
   const rest = remaining(e, a.settled), other = e.paidBy === a.uid ? a.other : a.uid, can = rest > 0 && !a.settled(a.month), n = e.plan.length;
   const only = e.plan.filter(p => !a.settled(p.month)).every(p => p.month === a.month);
   const set = (f: () => Expense['plan']) => {
-    try { const plan = f(); if (new Set(plan!.map(p => p.month)).size !== plan!.length) throw new Error('month-taken'); setErr(''); setEdit(false); a.run(patchExpense(a.cid, id, { plan })); } catch (x) { setErr(errorText(L, x)); }
+    try { const plan = f(); if (new Set(plan!.map(p => p.month)).size !== plan!.length) throw new Error('month-taken'); setErr(''); setEdit(false); a.run(patchExpense(a, e, { plan })); } catch (x) { setErr(errorText(L, x)); }
   };
   return (
     <Page>

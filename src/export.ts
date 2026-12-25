@@ -1,10 +1,11 @@
-import { debtOf, type Expense, type Fixed, type Month, monthData, type Split, summarize } from './calc.ts';
+import { debtOf, type Expense, type Fixed, isOwn, type Month, monthData, type Split, summarize } from './calc.ts';
 import type { Dict } from './i18n.ts';
 import type { Cell, Sheet } from './xlsx.ts';
 
-/** Les comptes communs en deux feuilles : chaque dépense, puis chaque mois. L'épargne personnelle n'y figure jamais. */
+/** Les comptes communs en deux feuilles : chaque dépense, puis chaque mois. L'épargne et les dépenses perso n'y figurent jamais. */
 export function book(o: { months: Record<string, Month>; expenses: Expense[]; uid: string; other: string; name: (u: string) => string }, L: Dict): Sheet[] {
-  const { months, expenses, uid, name } = o, X = L.xls, rest = (u: string) => (u === uid ? o.other : uid), title = (m: string) => L.month(m, true);
+  const expenses = o.expenses.filter(e => !isOwn(e)); // perso : privées
+  const { months, uid, name } = o, X = L.xls, rest = (u: string) => (u === uid ? o.other : uid), title = (m: string) => L.month(m, true);
   const how = (s: Split) => (s === 'half' ? '50/50' : s === 'prorata' ? L.prorata : name(s));
   const parts = (e: { amount: number; paidBy: string }, due: number): Cell[] => [uid, o.other].map(u => ({ eur: u === e.paidBy ? e.amount - due : due }));
   const saved = Object.keys(months).sort();

@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- Personal expenses: add what you pay just for yourself from "My month". They have their own slice in the breakdown and their own list, so what is left at the end of the month is right. Only you can see them, and they never change the transfer. Those already noted move to your private space the first time you open this version.
+
+### Changed
+
+- "Spent together" and the Excel export no longer include personal expenses. You can still add or edit them once the month is settled.
+
 ## [1.2.1] - 2026-12-24
 
 ### Changed

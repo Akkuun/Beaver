@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useApp } from '../app-context';
-import { type Line, nextMonth, ratio, summarize } from '../calc';
+import { isOwn, type Line, nextMonth, ratio, summarize } from '../calc';
 import { saveMonth } from '../data';
 import { FaceOf } from '../faces';
 import { useL } from '../lang';
@@ -104,7 +104,7 @@ export function MonthTab() {
   const look = useLook(night, month), { ink } = look;
   useSky(!a.wide, look);
 
-  const expenses = a.expenses.filter(e => e.month === month), spent = s.fixedTotal + expenses.reduce((x, e) => x + e.amount, 0), count = expenses.length + (data?.fixed.length ?? 0);
+  const expenses = a.expenses.filter(e => e.month === month && !isOwn(e)), spent = s.fixedTotal + expenses.reduce((x, e) => x + e.amount, 0), count = expenses.length + (data?.fixed.length ?? 0);
   const mark = (settledAt: number | null) => a.run(saveMonth(a.cid, month, data?.copiedFrom ? { salaries: data.salaries, fixed: data.fixed, settledAt } : { settledAt }));
   const line = (label: string, value: string) => <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderColor: '#ffffff33' }}><T color="#fff" style={{ flexShrink: 1 }}>{label}</T><T k="strong" color="#fff">{value}</T></View>;
   const add = <Action label={L.expense} a11y={L.addExpense} icon="plus" full={!!data} onPress={() => a.open({ k: 'form' })} />;
@@ -129,6 +129,7 @@ export function MonthTab() {
             <Pressable accessibilityRole="button" onPress={() => a.open({ k: 'journal' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12, borderTopWidth: 1, borderColor: '#ffffff33' }}><Stamp n={monthNumber(month)} on size={64} /><View style={{ flex: 1, minWidth: 0 }}><T k="strong" color="#fff">{L.places[monthNumber(month) - 1]}</T><T k="small" color="#ffffffd9">{L.stampWon(Object.keys(home.stamps).length)}</T></View><Icon name="chevron-right" color="#fff" /></Pressable>
             {detail && list}
           </View> : list}
+          {(!night || detail) && s.cost[uid].own > 0 && <View style={{ marginTop: 20, paddingTop: 12, borderTopWidth: 1, borderColor: '#ffffff33' }}><T k="strong" color="#fff">{L.own}</T><T k="small" color="#ffffffd9">{L.euro(s.cost[uid].own)}</T></View>}
           {data && (!night || detail) && <View style={{ marginTop: 20, paddingTop: 12, borderTopWidth: 1, borderColor: '#ffffff33', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ flex: 1, minWidth: 0 }}><T k="strong" color="#fff">{L.fixedBills}</T><T k="small" color="#ffffffd9">{L.fixedSplit(L.euro(s.fixedTotal))}</T><T k="small" color="#ffffffd9">{`${name(uid)} ${L.percent(me)}, ${name(other)} ${L.percent(100 - me)}`}</T>{data.copiedFrom && <T k="small" color="#ffffffd9">{L.copiedShort(L.monthIn(data.copiedFrom))}</T>}</View>
             {!settled && <IconButton name="pencil-outline" label={L.editFixed} color="#fff" onPress={() => a.open({ k: 'prepare' })} />}

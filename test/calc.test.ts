@@ -24,6 +24,12 @@ test('les coûts des deux font le total dépensé', () => {
   const t = Object.values(s.cost).reduce((x, c) => x + c.common + c.leisure + c.plan, 0);
   assert.equal(t, 100000 + 48901 + 6501);
 });
+test('dépense perso : déduite du mois de la personne, jamais du virement', () => {
+  const s = summarize('2026-11', nov, [e({ amount: 4500, paidBy: 'M', split: 'M' }), e({ amount: 1000, category: 'courses', split: 'L' })], 'M', 'L'), without = summarize('2026-11', nov, [], 'M', 'L');
+  assert.deepEqual([s.transfer, s.lines.length], [without.transfer, without.lines.length]);
+  assert.deepEqual(s.cost.M, { ...without.cost.M, own: 4500 }); assert.deepEqual(s.cost.L, { ...without.cost.L, own: 1000 });
+  assert.equal(summarize('2026-11', nov, [e({ amount: 4500, paidBy: 'L', split: 'M' })], 'M', 'L').cost.M.own, 0); // avancée par l'autre : à rembourser
+});
 test('le sens du virement s’inverse', () => {
   const s = summarize('2026-11', undefined, [e({ amount: 1000, paidBy: 'M', split: 'L' })], 'M', 'L');
   assert.deepEqual([s.from, s.to, s.transfer], ['L', 'M', 1000]);

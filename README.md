@@ -51,7 +51,7 @@ One of you pays the rent, the other buys the groceries, someone advances the con
   <img src="docs/account.png" alt="Account page in dark mode, with language, appearance and colours" width="24%">
 </p>
 
-**Your own month.** See where your salary goes, and note what you put aside. Your partner cannot see your savings.
+**Your own month.** See where your salary goes, add what you buy just for yourself, and note what you put aside. Your partner cannot see your savings or your personal expenses.
 
 **Projects.** Save for a trip or a sofa, on your own or together. Beaver tells you when you should get there at your current pace.
 

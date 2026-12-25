@@ -9,7 +9,7 @@ export function forecast(o: { months: Record<string, Month>; expenses: Expense[]
   const { months, expenses, uid, other, now, saved, back = 2, ahead = 6 } = o;
   const real = (month: string) => {
     const data = monthData(months, month), all = summarize(month, data, expenses, uid, other).cost[uid], fixed = summarize(month, data, [], uid, other).cost[uid].common;
-    return { month, salary: data?.salaries[uid] ?? 0, fixed, daily: all.common - fixed + all.leisure, plan: all.plan, saved: saved(month) };
+    return { month, salary: data?.salaries[uid] ?? 0, fixed, daily: all.common - fixed + all.leisure + all.own, plan: all.plan, saved: saved(month) };
   };
   const known = [3, 2, 1].map(i => nextMonth(now, -i)).filter(m => months[m]).map(real), mean = (f: (p: (typeof known)[number]) => number) => (known.length ? Math.round(known.reduce((s, p) => s + f(p), 0) / known.length) : 0);
   const daily = mean(p => p.daily), put = mean(p => p.saved);

@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 import type { Expense, Month } from './calc';
 import type { Couple, Profile, Store } from './data';
 
-export type PageRef = { k: 'form'; id?: string } | { k: 'plan'; id: string } | { k: 'prepare' } | { k: 'account' } | { k: 'project'; id?: string } | { k: 'forecast' } | { k: 'lodge'; cat?: 'hut' | 'wear' | 'season' | 'face' } | { k: 'journal' } | { k: 'face' };
+export type PageRef = { k: 'form'; id?: string; own?: boolean } | { k: 'plan'; id: string } | { k: 'prepare' } | { k: 'account' } | { k: 'project'; id?: string } | { k: 'forecast' } | { k: 'lodge'; cat?: 'hut' | 'wear' | 'season' | 'face' } | { k: 'journal' } | { k: 'face' };
 export type Ctx = Store & {
   uid: string; other: string; cid: string; profile: Profile; couple: Couple; email: string; hasPassword: boolean;
   name: (uid: string) => string; month: string; setMonth: (m: string) => void; data?: Month;

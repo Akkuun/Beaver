@@ -26,6 +26,11 @@ test('export : parts, virement et mois d’un remboursement en plusieurs fois', 
   for (const s of [all, byMonth]) for (const r of s.rows) assert.equal(r.length, s.widths.length);
 });
 
+test('export : une dépense perso, privée, n’y figure jamais', () => {
+  const [all, byMonth] = book({ months, expenses: [e({}), e({ label: 'Jeu', amount: 5000, split: 'a' })], uid: 'a', other: 'b', name }, LANGS.fr);
+  assert.ok(!all.rows.some(r => r[2] === 'Jeu'));
+  assert.deepEqual(byMonth.rows[1][1], { eur: 91000 });
+});
 test('fichier Excel : archive zip, caractères spéciaux protégés, base64 juste', () => {
   const b = xlsx([{ name: 'A & B', widths: [10], rows: [['T'], ['<é> & "x"\u0001'], [{ day: '2026-12-24' }], [{ eur: -1250 }]] }]), text = new TextDecoder().decode(b);
   assert.equal(text.slice(0, 2), 'PK');

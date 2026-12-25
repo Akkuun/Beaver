@@ -6,7 +6,7 @@ import { BackHandler, KeyboardAvoidingView, Linking, Pressable, StyleSheet, useW
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppContext, type Ctx, LiveContext, type PageRef } from './src/app-context';
-import { type Expense, monthData, monthOf } from './src/calc';
+import { type Expense, isOwn, monthData, monthOf } from './src/calc';
 import { restoreCouple, useStore, useUser } from './src/data';
 import { errorText } from './src/i18n';
 import { LangProvider, useL } from './src/lang';
@@ -31,7 +31,7 @@ type Sky = { bg: string; light: boolean } | null;
 const Center = ({ children }: { children?: ReactNode }) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}><Logo />{children}</View>;
 
 function PageView({ page }: { page: PageRef }) {
-  if (page.k === 'form') return <ExpenseForm key={page.id ?? 'new'} id={page.id} />;
+  if (page.k === 'form') return <ExpenseForm key={page.id ?? (page.own ? 'own' : 'new')} id={page.id} own={page.own} />;
   if (page.k === 'plan') return <PlanPage key={page.id} id={page.id} />;
   if (page.k === 'project') return <ProjectPage key={page.id ?? 'new'} id={page.id} />;
   if (page.k === 'forecast') return <ForecastPage />;
@@ -86,7 +86,7 @@ function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled
   const pending = Object.values(ctx.waiting).reduce((x, y) => x + y, 0);
   const settled = (m: string | null) => !!m && !!ctx.months[m]?.settledAt;
   const value = useMemo((): Ctx => ({
-    ...ctx, month, setMonth: m => { setMonth(m); setStack([]); }, data: monthData(ctx.months, month), settled, locked: (e: Expense) => !e.plan && settled(e.month),
+    ...ctx, month, setMonth: m => { setMonth(m); setStack([]); }, data: monthData(ctx.months, month), settled, locked: (e: Expense) => !e.plan && !isOwn(e) && settled(e.month),
     open: p => setStack(s => [...s, p]), close, wide, pending, reminder, run: p => { setError(''); p.catch((e: Error) => setError(L.saveFailed(errorText(L, e)))); },
   }), [ctx, month, wide, pending, reminder, L]);
   // Les onglets restent en place une fois ouverts ; les autres se préparent un par un, l'app une fois affichée.

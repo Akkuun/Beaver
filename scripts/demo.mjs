@@ -32,6 +32,7 @@ for (const [m, a, b] of [[m2, 8840, 10215], [m1, 9675, 7430], [now, 11250, 6820]
 await add(m2, 20, 'Restaurant', 'Restaurant', 'silverware-fork-knife', 'loisirs', 5600, A, 'half');
 await add(m1, 9, 'Bookshelf', 'Ikea', 'sofa', 'maison', 7990, C, 'half');
 await add(now, 11, 'Camille’s concert', 'Concert', 'ticket-confirmation', 'loisirs', 4500, A, C);
+await put(`users/${A}/expenses/shoes`, { label: 'Running shoes', source: 'Clothes', icon: 'tshirt-crew', category: 'loisirs', amount: 8500, paidBy: A, split: A, plan: null, month: now, date: `${now}-06` });
 await add(m1, 3, 'Console', 'Fnac', 'gamepad-variant', 'loisirs', 47000, C, A, makePlan(47000, [25, 35, 40], m1));
 await add(null, 8, 'Vinyl records', 'Vinyl', 'album', 'loisirs', 4200, C, A);
 await add(null, 10, 'Train tickets', 'Train', 'train', 'loisirs', 9800, A, 'half');
