@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-27
+
 ### Added
 
 - Estimated end of your savings projects in the forecast: for each one, the month you should reach the goal and how many months are left, at your current pace.
