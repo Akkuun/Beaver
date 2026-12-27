@@ -3,10 +3,10 @@ import { Pressable, View } from 'react-native';
 import { useApp } from '../app-context';
 import { monthOf, nextMonth, parseAmount } from '../calc';
 import { removeProject, saveInProject, saveProject } from '../data';
-import { forecast, type Point, reachedIn } from '../forecast';
+import { forecast, type Point, projectEnd } from '../forecast';
 import { ICONS } from '../icons';
 import { useL } from '../lang';
-import { EARN, REAL_GOAL, savedIn, savedTotal, STEPS } from '../lodge';
+import { EARN, type Project, reachedPart, REAL_GOAL, savedIn, savedTotal, STEPS } from '../lodge';
 import { CutLog } from '../scene';
 import { useTheme } from '../theme';
 import { Button, Card, Danger, Field, Group, Head, IconButton, Label, Page, Row, Segment, T, Tile } from '../ui';
@@ -40,7 +40,7 @@ export function ProjectPage({ id }: { id?: string }) {
       </Page>
     );
   }
-  const total = savedTotal(p!), left = p!.goal - total, reached = reachedIn(left, [2, 1, 0].map(i => savedIn(p!, nextMonth(now, -i))), now);
+  const total = savedTotal(p!), left = p!.goal - total, reached = projectEnd(p!, now)?.month;
   const save = () => { const v = amount.trim() ? parseAmount(amount) : 0; if (v === null) return setErr(L.badAmount); setErr(''); a.run(saveInProject(where, p!.id, now, v)); };
   return (
     <Page>
@@ -75,12 +75,25 @@ function Bars({ points, value, onPick }: { points: Point[]; value: string; onPic
     </View>
   );
 }
+/** Où en est chaque projet d'épargne, et quand il devrait être terminé. */
+function ProjectEnds({ projects, now }: { projects: Project[]; now: string }) {
+  const a = useApp(), L = useL();
+  if (!projects.length) return null;
+  return (
+    <Group title={L.projects} hint={L.projectEndHint}>
+      {projects.map(p => {
+        const left = p.goal - savedTotal(p), end = projectEnd(p, now);
+        return <Row key={p.id} icon={p.icon} title={p.name} detail={left <= 0 ? L.goalDone : end ? L.projectEnd(`${L.monthIn(end.month)} ${end.month.slice(0, 4)}`, end.wait) : L.noProjectEnd} value={L.percent(reachedPart(p))} onPress={() => a.open({ k: 'project', id: p.id })} />;
+      })}
+    </Group>
+  );
+}
 export function ForecastPage() {
   const a = useApp(), L = useL(), t = useTheme(), now = monthOf(new Date()), projects = [...a.ours, ...a.mine];
   const points = forecast({ months: a.months, expenses: a.expenses, uid: a.uid, other: a.other, now, saved: m => (a.vault[m] ?? 0) + projects.reduce((s, p) => s + savedIn(p, m, a.uid), 0) });
   const [pick, setPick] = useState(nextMonth(now)), p = points.find(x => x.month === pick) ?? points[0], dot = (color: string, label: string) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 14, height: 14, borderRadius: 4, backgroundColor: color }} /><T k="small">{label}</T></View>;
   const rows: [string, number][] = [[L.salary, p.salary], [L.fixedBills, -p.fixed], [L.daily, -p.daily], [L.several, -p.plan], [L.savedRow, -p.saved]];
-  if (!points.some(x => x.salary)) return <Page><Head title={L.forecastTitle} onBack={a.close} /><T>{L.needSalary}</T></Page>;
+  if (!points.some(x => x.salary)) return <Page><Head title={L.forecastTitle} onBack={a.close} /><T>{L.needSalary}</T><ProjectEnds projects={projects} now={now} /></Page>;
   return (
     <Page>
       <Head title={L.forecastTitle} onBack={a.close} />
@@ -89,6 +102,7 @@ export function ForecastPage() {
       <View style={{ flexDirection: 'row', gap: 18 }}>{dot('#c17c40', L.real)}{dot('#e9c795', L.guess)}</View>
       <Group>{rows.map(([label, v]) => <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 11 }}><T style={{ flexShrink: 1 }}>{label}</T><T k="strong">{v < 0 ? `− ${L.euro(-v)}` : L.euro(v)}</T></View>)}<View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 11 }}><T k="strong">{L.left}</T><T k="strong" color={p.rest < 0 ? t.danger : undefined}>{L.euro(p.rest)}</T></View></Group>
       <T k="small">{L.forecastHint}</T>
+      <ProjectEnds projects={projects} now={now} />
     </Page>
   );
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Expense, Month } from '../src/calc.ts';
-import { forecast, reachedIn } from '../src/forecast.ts';
+import { forecast, projectEnd, reachedIn } from '../src/forecast.ts';
 import { lodge, onBank, type Project, reachedPart, savedIn, savedTotal } from '../src/lodge.ts';
 import { place } from '../src/places.ts';
 import { reminders } from '../src/reminders.ts';
@@ -80,4 +80,12 @@ test('les projets à deux sur la rive : ceux en cours d’abord, jamais 100 % av
   const p = (id: string, goal: number, put: number, shared = true) => ({ id, name: id, icon: 'airplane', goal, shared, saved: { a: { '2026-01': put } } });
   assert.deepEqual([p('x', 1000, 999), p('x', 1000, 1000), p('x', 1000, 5000), p('x', 0, 50), p('x', 1000, 0)].map(reachedPart), [99, 100, 100, 0, 0]);
   assert.deepEqual(onBank([p('fini', 100, 100), p('seul', 100, 10, false), p('a', 100, 10), p('vide', 0, 0), p('b', 100, 0), p('c', 100, 0)]).map(x => x.id), ['a', 'b', 'c']);
+});
+
+test('fin estimée d’un projet d’épargne', () => {
+  const p = (goal: number, saved: Record<string, Record<string, number>>) => ({ id: 'p', name: 'Japon', icon: 'airplane', goal, shared: true, saved });
+  const both = { a: { '2026-10': 15000, '2026-11': 20000 }, b: { '2026-11': 25000, '2026-12': 30000 } };
+  assert.deepEqual(projectEnd(p(180000, both), '2026-12'), { month: '2027-03', wait: 3 });
+  assert.equal(projectEnd(p(90000, both), '2026-12'), undefined, 'déjà atteint');
+  assert.equal(projectEnd(p(180000, { a: { '2026-01': 50000 } }), '2026-12'), undefined, 'rien mis de côté récemment');
 });

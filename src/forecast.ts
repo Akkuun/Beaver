@@ -1,4 +1,5 @@
 import { type Expense, type Month, monthData, nextMonth, summarize } from './calc.ts';
+import { type Project, savedIn, savedTotal } from './lodge.ts';
 
 export type Point = { month: string; kind: 'real' | 'guess'; salary: number; fixed: number; daily: number; plan: number; saved: number; rest: number };
 /**
@@ -24,4 +25,11 @@ export function reachedIn(left: number, monthly: number[], now: string): string 
   if (left <= 0 || pace <= 0) return undefined;
   const n = Math.ceil(left / pace);
   return n <= 120 ? nextMonth(now, n) : undefined;
+}
+/** Fin estimée d'un projet, au rythme des trois derniers mois : le mois, et dans combien de mois. */
+export function projectEnd(p: Project, now: string): { month: string; wait: number } | undefined {
+  const month = reachedIn(p.goal - savedTotal(p), [2, 1, 0].map(i => savedIn(p, nextMonth(now, -i))), now);
+  if (!month) return undefined;
+  const count = (m: string) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7));
+  return { month, wait: count(month) - count(now) };
 }

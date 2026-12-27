@@ -59,7 +59,7 @@ One of you pays the rent, the other buys the groceries, someone advances the con
 
 **Projects.** Save for a trip or a sofa, on your own or together. Beaver tells you when you should get there at your current pace.
 
-**Forecast.** See what should be left in the next six months, from your fixed bills, the instalments already planned and your recent spending.
+**Forecast.** See what should be left in the next six months, from your fixed bills, the instalments already planned and your recent spending. Each savings project shows when it should be complete, and how many months are left.
 
 ## A river that lives with you
 
