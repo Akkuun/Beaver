@@ -36,7 +36,7 @@ export function ExpensesTab() {
   const dated = list.filter(e => !e.plan), plans = list.filter(e => e.plan), days = [...new Set(dated.map(e => e.date))];
   const total = f === 'perso' ? own.reduce((s, e) => s + e.amount, 0) : list.filter(e => e.month === a.month).reduce((s, e) => s + e.amount, 0) + fixed.reduce((s, x) => s + x.amount, 0);
   const who = (e: Expense) => `${L.paidBy(a.name(e.paidBy))}, ${e.split === 'half' ? '50/50' : e.split === 'prorata' ? L.prorataLow : L.forWho(a.name(e.split))}`;
-  const row = (e: Expense) => <Row key={e.id} icon={e.icon} badge={<FaceOf uid={e.paidBy} size={20} />} title={e.label} detail={e.plan ? L.inTimes(e.plan.length, a.name(e.paidBy)) : who(e)} value={L.euro(e.amount)} pending={e.pending} onPress={() => a.open(e.plan ? { k: 'plan', id: e.id } : { k: 'form', id: e.id })} />;
+  const row = (e: Expense) => <Row key={e.id} icon={e.icon} badge={<FaceOf uid={e.paidBy} size={20} />} title={e.label} detail={e.plan ? L.inTimes(e.plan.length, a.name(e.paidBy)) : isOwn(e) ? L.date(e.date) : who(e)} value={L.euro(e.amount)} pending={e.pending} onPress={() => a.open(e.plan ? { k: 'plan', id: e.id } : { k: 'form', id: e.id })} />;
   return (
     <Page fab={a.data?.settledAt ? undefined : { label: L.addExpense, onPress: () => a.open({ k: 'form' }) }}
       banner={<Banner night={night}><MonthHead color={ink} /><View style={{ paddingHorizontal: 20 }}><T color={ink}>{f === 'tout' ? L.spentTogether : L.filters[f]}</T><T k="huge" color={ink} style={{ fontSize: 40, lineHeight: 48 }}>{L.euro(total)}</T></View></Banner>}>
