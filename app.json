@@ -3,7 +3,7 @@
     "name": "Beaver",
     "slug": "beaver",
     "scheme": "beaver",
-    "version": "1.4.1",
+    "version": "1.5.0",
     "orientation": "default",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -18,7 +18,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "fr.beaver.depenses",
-      "versionCode": 10401,
+      "versionCode": 10500,
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],

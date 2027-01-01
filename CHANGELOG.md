@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.0] - 2027-01-01
+
 ### Added
 
 - The home screen widget now shows who owes what this month and what you spent together, with up to three of your usual expenses, depending on its width: one tap opens the form already filled in. It looks like the month screen, with the place of the month, the beaver on the water and logs for your usual expenses. It follows your colour theme and dark mode, night falls once the month is settled, and it adapts to its size, down to the simple button. Personal expenses never appear on it.
