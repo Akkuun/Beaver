@@ -3,7 +3,7 @@ import { Linking, Platform, Pressable, Switch, useWindowDimensions, View } from 
 import app from '../../app.json';
 import { useApp } from '../app-context';
 import { book } from '../export';
-import { shareFile } from '../share-file';
+import { hasWidget, shareFile } from '../share-file';
 import { xlsx } from '../xlsx';
 import { changePassword, deleteAccount, rename, saveProfile } from '../data';
 import { FaceOf, useFace } from '../faces';
@@ -99,6 +99,7 @@ export function Account() {
         <Line icon="translate" title={L.language} right={<LangToggle />} />
         <View style={{ paddingBottom: 14 }}><Line icon="theme-light-dark" title={L.appearance} /><Segment<Mode> fill options={(['auto', 'light', 'dark'] as const).map(v => ({ v, label: L.modes[v] }))} value={mode} onChange={setMode} /></View>
         <Line icon="bell-outline" title={L.reminder} detail={a.reminder.on && a.reminder.blocked ? L.remindBlocked : L.remindHint} onPress={a.reminder.on && a.reminder.blocked ? () => Linking.openSettings() : undefined} right={<Switch accessibilityLabel={L.reminder} value={a.reminder.on} onValueChange={a.reminder.set} trackColor={{ true: t.primary, false: t.soft }} thumbColor={a.reminder.on ? t.on : t.bg} />} />
+        {hasWidget && <Line icon="widgets-outline" title={L.widget} detail={L.widgetHint} right={<Switch accessibilityLabel={L.widget} value={a.widget.amounts} onValueChange={a.widget.set} trackColor={{ true: t.primary, false: t.soft }} thumbColor={a.widget.amounts ? t.on : t.bg} />} />}
         <View>
           <Line icon="palette-outline" title={L.colours} detail={L.palettes[t.key]} />
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingBottom: 14 }}>

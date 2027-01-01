@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- The home screen widget now shows who owes what this month and what you spent together, with up to three of your usual expenses, depending on its width: one tap opens the form already filled in. It looks like the month screen, with the place of the month, the beaver on the water and logs for your usual expenses. It follows your colour theme and dark mode, night falls once the month is settled, and it adapts to its size, down to the simple button. Personal expenses never appear on it.
+- "Amounts on the widget" in the account page hides every figure from the home screen. Signing out clears the widget.
+
+### Fixed
+
+- The widget and the icon shortcut now always open the expense form, even when Android had closed Beaver in the background.
+- `npm test`, `npm run test:rules` and `npm run demo` now work on Windows. On Windows, `npm test` used to pass without running any test.
+
 ## [1.4.1] - 2026-12-29
 
 ### Fixed

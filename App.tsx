@@ -6,7 +6,7 @@ import { BackHandler, KeyboardAvoidingView, Linking, Pressable, StyleSheet, useW
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { AppContext, type Ctx, LiveContext, type PageRef } from './src/app-context';
-import { type Expense, isOwn, monthData, monthOf } from './src/calc';
+import { type Expense, isOwn, monthData, monthOf, readLink } from './src/calc';
 import { restoreCouple, useStore, useUser } from './src/data';
 import { errorText } from './src/i18n';
 import { LangProvider, useL } from './src/lang';
@@ -23,7 +23,8 @@ import { PairUp, SignIn, Waiting } from './src/screens/Welcome';
 import { ModeProvider, useDark } from './src/mode';
 import { DANGER, paletteOf, SkyContext, ThemeContext, useTheme } from './src/theme';
 import { Icon, Logo, Page, T } from './src/ui';
-import { useReminder } from './src/use-reminder';
+import { showWidget } from './src/share-file';
+import { useReminder, useWidget } from './src/use-reminder';
 import { UpdateBar, UpdateProvider } from './src/update';
 
 const TABS = [['calendar-month', memo(MonthTab)], ['receipt-text', memo(ExpensesTab)], ['clock-outline', memo(LaterTab)], ['piggy-bank', memo(MineTab)]] as const;
@@ -31,7 +32,7 @@ type Sky = { bg: string; light: boolean } | null;
 const Center = ({ children }: { children?: ReactNode }) => <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 }}><Logo />{children}</View>;
 
 function PageView({ page }: { page: PageRef }) {
-  if (page.k === 'form') return <ExpenseForm key={page.id ?? (page.own ? 'own' : 'new')} id={page.id} own={page.own} />;
+  if (page.k === 'form') return <ExpenseForm key={page.id ?? page.usual ?? (page.own ? 'own' : 'new')} id={page.id} own={page.own} usual={page.usual} />;
   if (page.k === 'plan') return <PlanPage key={page.id} id={page.id} />;
   if (page.k === 'project') return <ProjectPage key={page.id ?? 'new'} id={page.id} />;
   if (page.k === 'forecast') return <ForecastPage />;
@@ -64,12 +65,12 @@ function Arrive({ children }: { children: ReactNode }) {
 }
 
 let started = false; // le lien d'ouverture ne sert qu'une fois, même après une reconnexion
-function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled' | 'locked' | 'open' | 'close' | 'wide' | 'run' | 'pending' | 'reminder'> }) {
+function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled' | 'locked' | 'open' | 'close' | 'wide' | 'run' | 'pending' | 'reminder' | 'widget'> }) {
   const t = useTheme(), L = useL(), { width, height } = useWindowDimensions(), wide = width >= 840 && width > height;
   const [tab, setTab] = useState(0), [stack, setStack] = useState<PageRef[]>([]), [month, setMonth] = useState(monthOf(new Date())), [error, setError] = useState('');
-  // Raccourci de l'icône (beaver://add) : le formulaire, sur le mois en cours. Une saisie déjà commencée n'est pas effacée.
+  // Raccourci de l'icône et widget (beaver://add) : le formulaire, prérempli si une dépense habituelle est donnée, sur le mois en cours. Une saisie déjà commencée n'est pas effacée.
   useEffect(() => {
-    const go = (url?: string | null) => { if (url !== 'beaver://add') return; setMonth(monthOf(new Date())); setStack(s => (s.at(-1)?.k === 'form' ? s : [{ k: 'form' }])); };
+    const go = (url?: string | null) => { const link = readLink(url); if (!link) return; setMonth(monthOf(new Date())); setStack(s => (s.at(-1)?.k === 'form' ? s : [{ k: 'form', ...link }])); };
     if (!started) { started = true; Linking.getInitialURL().then(go).catch(() => {}); }
     const s = Linking.addEventListener('url', e => go(e.url));
     return () => s.remove();
@@ -82,13 +83,13 @@ function Main({ ctx }: { ctx: Omit<Ctx, 'month' | 'setMonth' | 'data' | 'settled
     });
     return () => h.remove();
   }, [page, tab]);
-  const reminder = useReminder(ctx.months);
+  const reminder = useReminder(ctx.months), widget = useWidget({ ...ctx, palette: ctx.profile.palette });
   const pending = Object.values(ctx.waiting).reduce((x, y) => x + y, 0);
   const settled = (m: string | null) => !!m && !!ctx.months[m]?.settledAt;
   const value = useMemo((): Ctx => ({
     ...ctx, month, setMonth: m => { setMonth(m); setStack([]); }, data: monthData(ctx.months, month), settled, locked: (e: Expense) => !e.plan && !isOwn(e) && settled(e.month),
-    open: p => setStack(s => [...s, p]), close, wide, pending, reminder, run: p => { setError(''); p.catch((e: Error) => setError(L.saveFailed(errorText(L, e)))); },
-  }), [ctx, month, wide, pending, reminder, L]);
+    open: p => setStack(s => [...s, p]), close, wide, pending, reminder, widget, run: p => { setError(''); p.catch((e: Error) => setError(L.saveFailed(errorText(L, e)))); },
+  }), [ctx, month, wide, pending, reminder, widget, L]);
   // Les onglets restent en place une fois ouverts ; les autres se préparent un par un, l'app une fois affichée.
   const [ready, setReady] = useState([true, false, false, false]), next = ready.indexOf(false);
   const show = (i: number) => setReady(r => (r[i] ? r : r.map((x, n) => x || n === i)));
@@ -141,6 +142,8 @@ function Root() {
   // Seul dans son couple, ou sans couple : on vérifie qu'un couple complet ne nous attend pas déjà.
   const alone = !!user && !!profile && (!profile.coupleId || couple?.members.length === 1), cid = profile?.coupleId;
   useEffect(() => { if (alone) restoreCouple(user!.uid, cid).catch(() => {}); }, [alone, user?.uid, cid]);
+  // Déconnexion : plus aucun montant sur l'écran d'accueil.
+  useEffect(() => { if (user === null) showWidget(null).catch(() => {}); }, [user]);
   let body: ReactNode;
   if ((!fonts && !fontError) || user === undefined) body = <Center />;
   else if (!user) body = <SignIn />;

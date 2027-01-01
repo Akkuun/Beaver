@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useApp } from '../app-context';
-import { type Category, debtOf, type Expense, type Fixed, type Habit, habits, isOwn, makePlan, monthData, monthOf, parseAmount, replan, settleNow, type Split } from '../calc';
+import { type Category, debtOf, type Expense, type Fixed, type Habit, habitKey, habits, isOwn, makePlan, monthData, monthOf, parseAmount, replan, settleNow, type Split } from '../calc';
 import { addSource, patchExpense, removeExpense, saveExpense, saveMonth } from '../data';
 import { errorText } from '../i18n';
 import { DEFAULT_SOURCES, ICONS } from '../icons';
@@ -64,16 +64,17 @@ function Usual({ list, current, onPick }: { list: Habit[]; current: string; onPi
 }
 
 type When = 'now' | 'later' | 'plan';
-export function ExpenseForm({ id, own: forMe }: { id?: string; own?: boolean }) {
+export function ExpenseForm({ id, own: forMe, usual: from }: { id?: string; own?: boolean; usual?: string }) {
   const a = useApp(), L = useL(), t = useTheme(), old = a.expenses.find(e => e.id === id), today = new Date();
+  const [ready] = useState(() => (from ? habits(a.expenses, a.uid, 60).find(h => habitKey(h) === from) : undefined)), start = old ?? ready; // venue du widget : tout est rempli, sauf souvent le montant
   const started = !!old?.plan?.some(p => a.settled(p.month)); // un remboursement a déjà été viré : le montant ne bouge plus
-  const [amount, setAmount] = useState(L.dec(old?.amount ?? 0)), [label, setLabel] = useState(old?.label ?? ''), [src, setSrc] = useState({ name: old?.source ?? '', icon: old?.icon ?? 'tag' });
-  const [cat, setCat] = useState<Category>(old?.category ?? 'courses'), [paidBy, setPaidBy] = useState(old?.paidBy ?? a.uid), [split, setSplit] = useState<Split>(old?.split ?? (forMe ? a.uid : 'half'));
+  const [amount, setAmount] = useState(L.dec(start?.amount ?? 0)), [label, setLabel] = useState(start?.label ?? ''), [src, setSrc] = useState({ name: start?.source ?? '', icon: start?.icon ?? 'tag' });
+  const [cat, setCat] = useState<Category>(start?.category ?? 'courses'), [paidBy, setPaidBy] = useState(old?.paidBy ?? a.uid), [split, setSplit] = useState<Split>(start?.split ?? (forMe ? a.uid : 'half'));
   const [whenPick, setWhen] = useState<When>(old ? (old.plan ? 'plan' : old.month ? 'now' : 'later') : 'now');
   const own = !started && isOwn({ paidBy, split, plan: null }), when: When = own ? 'now' : whenPick; // perso : rien à régler, donc compté tout de suite
   const [day, setDay] = useState(old ? String(Number(old.date.slice(8))) : a.month === monthOf(today) ? String(today.getDate()) : '1');
   const [pc, setPc] = useState<string[]>(['25', '35', '40']), [pick, setPick] = useState(false), [err, setErr] = useState('');
-  const usual = useMemo(() => (id ? [] : habits(a.expenses, a.uid)), [id, a.expenses, a.uid]), [auto, setAuto] = useState(false);
+  const usual = useMemo(() => (id ? [] : habits(a.expenses, a.uid)), [id, a.expenses, a.uid]), [auto, setAuto] = useState(!!ready?.amount);
   const repeat = (h: Habit) => { setLabel(h.label); setSrc({ name: h.source, icon: h.icon }); setCat(h.category); setPaidBy(a.uid); setSplit(h.split); setErr(''); if (!amount || auto) { setAmount(L.dec(h.amount ?? 0)); setAuto(!!h.amount); } };
   if (id && !old) return <Page><Head title={L.deleted} onBack={a.close} /></Page>;
   const target = old?.month ?? a.month;

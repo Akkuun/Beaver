@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthData, summarize, makePlan, settleNow, replan, parseAmount, nextMonth, debtOf, type Expense, type Month } from '../src/calc.ts';
+import { addLink, monthData, summarize, makePlan, settleNow, replan, parseAmount, nextMonth, debtOf, habitKey, habits, readLink, widgetData, type Expense, type Month, type WidgetLook } from '../src/calc.ts';
 import { LANGS } from '../src/i18n.ts';
 import { isNewer, readRelease } from '../src/version.ts';
 
@@ -84,4 +84,34 @@ test('seul l’APK d’une version numérotée de ce dépôt est accepté', () =
   assert.equal(readRelease({ ...ok, tag_name: 'latest-build' }), null);
   assert.equal(readRelease({ ...ok, assets: [{ name: 'beaver.apk', browser_download_url: 'https://example.com/beaver.apk' }] }), null);
   assert.equal(readRelease({ ...ok, assets: [] }), null); assert.equal(readRelease(null), null);
+});
+
+const shop = (o: Partial<Expense>) => e({ label: 'Courses', source: 'Monoprix', icon: 'cart', amount: 1000, category: 'courses', paidBy: 'M', date: '2026-12-01', month: '2026-12', ...o });
+const look = (night: boolean): WidgetLook => ({ night, sky: '#1', far: '#2', water: '#3', line: '#4', ink: '#5', on: '#6', deep: '#7' });
+const dec: Month = { salaries: { M: 200000, L: 300000 }, fixed: [f('loyer', 90000)], settledAt: null };
+const seen = { months: { '2026-12': dec } as Record<string, Month>, expenses: [shop({}), shop({ date: '2026-12-08' })], uid: 'M', other: 'L', name: (u: string) => ({ M: 'Alex', L: 'Camille' })[u] ?? '?', now: new Date(2026, 11, 31), amounts: true, mode: 'auto' as const, light: look(false), dark: look(true) };
+test('widget : le même virement que l’écran du mois', () => {
+  const w = widgetData(LANGS.en, seen);
+  // 40 % du loyer, moins la moitié des courses
+  assert.deepEqual([w.month, w.place, w.who, w.title, w.light.night], ['December', 12, 'Alex owes Camille', '€350.00', false]);
+  assert.equal(w.note, '€920.00 together · as of 31 December');
+  const done = widgetData(LANGS.fr, { ...seen, months: { '2026-12': { ...dec, settledAt: 1 } } });
+  assert.deepEqual([done.who, done.title, done.light.night], ['C’est viré', 'Vous êtes quittes', true]);
+  const even = widgetData(LANGS.en, { ...seen, months: {}, expenses: [] });
+  assert.deepEqual([even.who, even.title, even.usual], ['', 'You are even', []]);
+});
+test('widget : montants masqués, rien du solde ne sort de l’app', () => {
+  const hidden = (settledAt: number | null) => widgetData(LANGS.en, { ...seen, amounts: false, months: { '2026-12': { ...dec, settledAt } } }), w = hidden(null);
+  assert.deepEqual([w.who, w.title, w.note], ['', 'Amounts hidden', 'Updated 31 December']);
+  assert.ok(!JSON.stringify(w).includes('€')); assert.deepEqual(hidden(1), w);
+});
+test('widget : les dépenses perso n’apparaissent jamais', () => {
+  const own = shop({ label: 'Cadeau', split: 'M', amount: 7700 }), w = widgetData(LANGS.en, { ...seen, expenses: [...seen.expenses, own, own] });
+  assert.deepEqual(w.usual.map(u => u.label), ['Courses']); assert.equal(w.note, widgetData(LANGS.en, seen).note);
+});
+test('lien du widget : retrouve la dépense habituelle', () => {
+  const list = [shop({ label: 'Café & thé', source: 'L’épicerie' }), shop({ label: 'Café & thé', source: 'L’épicerie' })], [h] = habits(list, 'M');
+  assert.deepEqual(readLink(addLink(h)), { usual: habitKey(h) });
+  assert.deepEqual(readLink('beaver://add'), {}); assert.deepEqual(readLink('beaver://add?usual=%E0'), {});
+  assert.equal(readLink('beaver://other'), null); assert.equal(readLink(null), null);
 });

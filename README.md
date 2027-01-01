@@ -32,7 +32,7 @@ One of you pays the rent, the other buys the groceries, someone advances the con
 
 ## Made for the way couples share
 
-**Logged in seconds.** Put the Beaver widget on your home screen, or press and hold the app icon: one tap opens the form. Your usual expenses are ready to reuse, so most of the time you only type the amount.
+**Logged in seconds.** The Beaver widget shows who owes what and opens the form in one tap, already filled in for your usual expenses. You can also press and hold the app icon. Your usual expenses are ready to reuse, so most of the time you only type the amount.
 
 **Fair on fixed bills.** Rent, electricity and internet are split according to your salaries. They carry over from month to month, and you only change what is different.
 

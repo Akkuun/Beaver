@@ -41,9 +41,9 @@ for (const [u, v] of [[A, 15000], [C, 40000]]) for (const m of [m2, m1, now]) aw
 await put('couples/demo/projects/japan', { name: 'Trip to Japan', icon: 'airplane', goal: 300000, saved: { [A]: { [m2]: 15000, [m1]: 20000 }, [C]: { [m1]: 25000, [now]: 25000 } } });
 await put('couples/demo/hut/main', { flowers: true });
 
-const lan = process.env.DEMO_LAN === '1';
+const lan = process.argv.includes('--wifi');
 const ips = Object.values(networkInterfaces()).flat().filter(i => i.family === 'IPv4' && !i.internal).map(i => i.address);
 const urls = ['localhost', ...(lan ? ips : [])].map(h => `http://${h}:8081`).join('  ');
 console.log(`\n  Beaver, démo locale : ${urls}\n  alex@demo.fr ou camille@demo.fr, mot de passe : beaver\n  Ctrl+C pour arrêter. Les données repartent à zéro à chaque lancement.\n`);
-const app = spawn('npx', ['expo', 'start', '--web', lan ? '--lan' : '--localhost', '--port', '8081'], { stdio: 'inherit', env: { ...process.env, BROWSER: 'none' } });
+const app = spawn(process.execPath, ['node_modules/expo/bin/cli', 'start', '--web', lan ? '--lan' : '--localhost', '--port', '8081'], { stdio: 'inherit', env: { ...process.env, BROWSER: 'none' } });
 app.on('exit', c => process.exit(c ?? 0));

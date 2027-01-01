@@ -1,3 +1,5 @@
+import type { Dict } from './i18n.ts';
+
 // Tous les montants sont en centimes entiers.
 export type Split = 'prorata' | 'half' | (string & {}); // sinon : uid de la personne concernée
 export type Category = 'courses' | 'maison' | 'loisirs';
@@ -135,3 +137,30 @@ export function parseAmount(s: string): number | null {
 }
 export const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 export const dayOf = (d: Date) => `${monthOf(d)}-${String(d.getDate()).padStart(2, '0')}`;
+
+const ADD = 'beaver://add';
+/** Reconnaît une dépense habituelle d'une ouverture à l'autre. */
+export const habitKey = (h: Pick<Habit, 'label' | 'source' | 'split'>) => JSON.stringify([h.label.trim().toLowerCase(), h.source, h.split]);
+export const addLink = (h: Habit) => `${ADD}?usual=${encodeURIComponent(habitKey(h))}`;
+/** Lit un lien d'ajout. `null` : ce n'en est pas un. `usual` : la dépense habituelle à reprendre. */
+export function readLink(url?: string | null): { usual?: string } | null {
+  if (url === ADD) return {};
+  if (!url?.startsWith(`${ADD}?usual=`)) return null;
+  try { return { usual: decodeURIComponent(url.slice(ADD.length + 7)) }; } catch { return {}; }
+}
+/** Un paysage du widget. `ink` : le texte sur le ciel. `on` : le signe plus sur un bouton de cette couleur. */
+export type WidgetLook = { night: boolean; sky: string; far: string; water: string; line: string; ink: string; on: string; deep: string };
+type WidgetInput = { months: Record<string, Month>; expenses: Expense[]; uid: string; other: string; name: (u: string) => string; now: Date; amounts: boolean; mode: 'auto' | 'light' | 'dark'; light: WidgetLook; dark: WidgetLook };
+/** Tout ce que le widget Android affiche, déjà traduit et mis en forme (plugins/quick-add.js le dessine). Comme dans l'app, la nuit tombe sur un mois réglé. */
+export function widgetData(L: Dict, { months, expenses, uid, other, name, now, amounts, mode, light, dark }: WidgetInput) {
+  const month = monthOf(now), s = summarize(month, monthData(months, month), expenses, uid, other), settled = amounts && !!months[month]?.settledAt;
+  const shared = expenses.filter(e => !isOwn(e)), spent = s.fixedTotal + shared.filter(e => e.month === month).reduce((n, e) => n + e.amount, 0), day = L.date(dayOf(now)); // perso : privées, donc jamais sur l'écran d'accueil
+  return {
+    month: L.month(month), place: now.getMonth() + 1,
+    who: !amounts || !s.transfer ? '' : settled ? L.doneShort : L.owes(name(s.from), name(s.to)),
+    title: !amounts ? L.widgetHidden : settled || !s.transfer ? L.even : L.euro(s.transfer),
+    note: amounts ? L.widgetNote(L.euro(spent), day) : L.widgetUpdated(day),
+    add: L.expense, mode, light: settled ? dark : light, dark,
+    usual: habits(shared, uid, 3).map(h => ({ label: h.label, hint: L.widgetAdd(h.label), link: addLink(h) })),
+  };
+}

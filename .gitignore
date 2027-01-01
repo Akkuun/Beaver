@@ -14,7 +14,10 @@ expo-env.d.ts
 # Generated native folders
 /ios
 /android
+.gradle/
+.cxx/
 .kotlin/
+local.properties
 *.orig.*
 
 # Keys and local configuration
@@ -41,3 +44,5 @@ GoogleService-Info.plist
 .vscode/
 .idea/
 .DS_Store
+Thumbs.db
+desktop.ini

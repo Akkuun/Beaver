@@ -26,6 +26,7 @@ Sign in as `alex@demo.fr` or `camille@demo.fr`, password `beaver`. Data resets o
 - `src/calc.ts`: all the money logic, in whole cents.
 - `src/i18n.ts`: every text. English is the reference; TypeScript fails if a French key is missing.
 - `src/firebase.native.ts` is the Android version, `src/firebase.ts` the browser demo. Both must export the same names.
+- `plugins/quick-add.js`: the Android home screen widget and the icon shortcut, written into the native project by `expo prebuild`. The widget only draws `widget.json`, prepared by `widgetData` in `src/calc.ts` each time the app is open, so it cannot see an expense your partner adds until you open Beaver.
 - `firestore.rules`: what protects the data. The keys inside the APK are not secret.
 
 ## Set up Firebase
